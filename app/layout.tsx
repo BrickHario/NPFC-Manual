@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -25,14 +24,8 @@ export default function RootLayout({
           <PageBackground />
         </Suspense>
 
-        <nav
-          className="site-nav"
-          aria-label="Main navigation"
-        >
-          <Link
-            className="site-brand"
-            href="/"
-          >
+        <nav className="site-nav" aria-label="Main navigation">
+          <Link className="site-brand" href="/">
             NPFC Manual
           </Link>
 
@@ -46,9 +39,10 @@ export default function RootLayout({
         <footer className="site-footer">
           <p>© BrickHario</p>
 
+          <a href="/blueprint">Blueprint</a>
+
           <a
             href="https://youtu.be/nC17KBb68ns?si=Z_u-KDu1CzXaZWLb"
-            target="_blank"
             rel="noopener noreferrer"
           >
             What is NPFC?

@@ -1,0 +1,587 @@
+.page {
+  width: 100%;
+  max-width: none;
+  padding: 30px 30px 90px;
+  background: transparent;
+  color: var(--font_black);
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+.container {
+  width: min(1150px, 100%);
+  margin: 0 auto;
+}
+
+.hero {
+  padding: 30px 36px 24px;
+  border: 3px solid var(--dark);
+  border-radius: var(--radius);
+  background: var(--font_white);
+  box-shadow: var(--shadow-offset);
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5vw, 60px);
+  line-height: 1.08;
+  text-align: left;
+  color: var(--font_black);
+}
+
+.anchorNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.anchorNav a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 38px;
+  padding: 7px 15px;
+  border: 2px solid var(--dark);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--font_black);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: box-shadow 0.18s ease, translate 0.18s ease;
+  box-shadow: 4px 4px 0 black;
+}
+
+.anchorNav a:hover {
+  box-shadow: none;
+  translate: 4px 4px;
+}
+
+.section {
+  margin-top: 39px;
+  scroll-margin-top: 24px;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+}
+
+.sectionHeading h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 2.7vw, 44px);
+  line-height: 1.13;
+}
+
+.cards {
+  column-count: 2;
+  column-gap: 17px;
+  column-fill: balance;
+}
+
+.card {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 17px;
+  padding: 22px;
+  border: 3px solid var(--dark);
+  border-radius: var(--radius);
+  background: var(--font_white);
+  box-shadow: 4px 4px 0 var(--dark);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.wide {
+  column-span: all;
+}
+
+.card h3 {
+  margin: 0 0 10px;
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.card > p {
+  max-width: 780px;
+  margin: 0 0 13px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.card > .small {
+  margin: 10px 0 0;
+  color: #526252;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.formula {
+  display: block;
+  margin: 12px 0;
+  padding: 15px 16px;
+  border: 2px solid #b7cdb5;
+  border-radius: 7px;
+  background: #f0f6ed;
+  color: #17271a;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
+    monospace;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 2.12;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.term {
+  display: inline;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 2px dotted #3f9b48;
+  border-radius: 0;
+  background: transparent;
+  color: #0d7027;
+  font: inherit;
+  font-weight: 900;
+  text-align: inherit;
+  line-height: inherit;
+}
+
+.term:hover,
+.term:focus-visible {
+  border-bottom-style: solid;
+  background: #d9edd8;
+}
+
+.lookup {
+  min-width: 0;
+  margin: 15px 0 0;
+  scroll-margin-top: 25px;
+}
+
+.lookupTitle {
+  margin: 0 0 7px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 2px solid #c5cec2;
+  border-radius: 5px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  min-width: 43px;
+  padding: 7px 10px;
+  border: 1px solid #d9dfd6;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  background: var(--dark);
+  color: #fff;
+  font-weight: 700;
+}
+
+.table td {
+  background: #fff;
+  color: var(--font_black);
+}
+
+.table tbody tr:nth-child(even) td {
+  background: #f2f5f0;
+}
+
+.table tbody tr:hover td {
+  background: #e5f0e1;
+}
+
+.skillLabel,
+.skillCalculation {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.skillLabel {
+  gap: 8px;
+}
+
+.skillCalculation {
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.skillIcon {
+  display: block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.lookupNote {
+  margin: 7px 0 0;
+  color: #5a6658;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.lookupTight .table th,
+.lookupTight .table td {
+  padding: 6px 9px;
+}
+
+.twoTables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 60%);
+}
+
+.dialog {
+  width: min(490px, 100%);
+  max-height: 86dvh;
+  overflow-y: auto;
+  padding: 24px;
+  border: 3px solid var(--dark);
+  border-radius: var(--radius);
+  background: var(--font_white);
+  box-shadow: 8px 8px 0 var(--dark);
+}
+
+.dialogHeading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+.dialogHeading h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.dialog > p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--dark);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--font_black);
+  font-size: 25px;
+  line-height: 1;
+}
+
+.dialogLink {
+  display: inline-block;
+  margin-top: 7px;
+  color: #157e29;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+@media (max-width: 850px) {
+  .page {
+    padding: 22px 20px 65px;
+  }
+
+  .cards {
+    column-gap: 13px;
+  }
+
+  .card {
+    margin-bottom: 13px;
+    padding: 17px;
+  }
+
+  .twoTables {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .page {
+    padding: 14px 12px 55px;
+  }
+
+  .hero {
+    padding: 23px 20px 21px;
+  }
+
+  .hero h1 {
+    font-size: clamp(31px, 9vw, 43px);
+  }
+
+  .anchorNav {
+    gap: 6px;
+  }
+
+  .anchorNav a {
+    padding: 5px 10px;
+    min-height: 35px;
+    font-size: 12px;
+  }
+
+  .section {
+    margin-top: 29px;
+  }
+
+  .sectionHeading {
+    padding: 15px;
+    gap: 13px;
+  }
+
+  .sectionHeading h2 {
+    font-size: 25px;
+  }
+
+  .cards {
+    column-count: 1;
+    column-gap: 0;
+  }
+
+  .card {
+    margin-bottom: 12px;
+    padding: 17px 14px;
+  }
+
+  .card h3 {
+    font-size: 18px;
+  }
+
+  .card > p {
+    font-size: 13px;
+  }
+
+  .formula {
+    padding: 11px 10px;
+    font-size: 11px;
+    line-height: 2;
+  }
+
+  .table {
+    font-size: 11px;
+  }
+
+  .table th,
+  .table td {
+    padding: 7px;
+  }
+
+  .skillIcon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .skillLabel {
+    gap: 6px;
+  }
+
+  .skillCalculation {
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .dialog {
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anchorNav a {
+    transition: none;
+  }
+}
+
+.table td {
+  white-space: normal;
+}
+
+.table td:first-child {
+  min-width: 140px;
+}
+
+.preferenceSection {
+  min-width: 0;
+  padding: 18px 0;
+}
+
+.preferenceSection:first-of-type {
+  padding-top: 0;
+}
+
+.preferenceSection:last-child {
+  padding-bottom: 0;
+}
+
+.preferenceSection + .preferenceSection {
+  border-top: 1px solid #d9dfd6;
+}
+
+.preferenceSection h4 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.preferenceSection p {
+  margin: 10px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.preferenceSection .preferenceRange {
+  margin: 0 0 15px;
+  font-weight: 700;
+}
+
+.preferenceSection .small {
+  color: #526252;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.preferenceChart {
+  width: 100%;
+  max-width: 800px;
+  margin: 20px auto;
+  padding: 0;
+}
+
+.chartSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-body);
+}
+
+.chartGridLine {
+  stroke: #d9dfd6;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.chartAxis {
+  stroke: #aab5a8;
+  stroke-width: 1;
+}
+
+.chartTick {
+  fill: #687368;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartAxisLabel {
+  fill: var(--font_black);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chartPoint {
+  stroke: var(--font_white);
+  stroke-width: 1;
+  transition: r 0.15s ease;
+}
+
+.chartPoint:hover {
+  r: 5.5;
+}
+
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.chartLegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chartLegendDot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+:global(#lookup-manager-discipline) .table th,
+:global(#lookup-manager-substitution) .table th {
+  white-space: normal;
+}
+
+@media (max-width: 650px) {
+  .preferenceSection {
+    padding: 14px 0;
+  }
+
+  .preferenceSection h4 {
+    font-size: 17px;
+  }
+
+  .preferenceSection p {
+    font-size: 13px;
+  }
+
+  .preferenceChart {
+    margin: 15px auto;
+  }
+
+  .chartLegend {
+    gap: 6px 12px;
+    font-size: 10px;
+  }
+}

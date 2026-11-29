@@ -17,6 +17,8 @@ export default function PageBackground() {
       background = "/bg_pattern3.png";
     } else if (pathname.startsWith("/match-manager")) {
       background = "/bg_pattern4.png";
+    } else if (pathname.startsWith("/blueprint")) {
+      background = "/bg_pattern5.png";
     }
 
     document.body.style.backgroundImage = `url("${background}")`;
