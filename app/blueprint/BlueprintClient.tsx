@@ -13,6 +13,7 @@ import {
 import type { Term } from "./game-terms";
 import styles from "./blueprint.module.css";
 import ManagerPreferenceChart from "./ManagerPreferenceChart";
+import Image from "next/image";
 
 export default function BlueprintClient() {
   const [term, setTerm] = useState<Term | null>(null);
@@ -31,6 +32,14 @@ export default function BlueprintClient() {
             <a href="#teams">Teams</a>
             <a href="#match">Match</a>
           </nav>
+          <Image
+            src="/flag.gif"
+            alt="Flag"
+            width={50}
+            height={50}
+            unoptimized
+            className={styles.heroFlag}
+          />
         </header>
 
         <Section id="players" index="01" title="Players">

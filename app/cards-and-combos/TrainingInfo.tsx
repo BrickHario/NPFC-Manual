@@ -334,15 +334,6 @@ export default function TrainingInfo({
         <div className={styles.attributeScrollOuter}>
           <HorizontalScrollArea label="Training effects">
             <div className={styles.attributeTableBlock}>
-              <div className={styles.tableTipp}>
-                <p>
-                  <strong>Shooting: </strong>(Accuracy + Power) / 2
-                </p>
-                <p>
-                  <strong>Technique: </strong>(Dribbling + Tackling + Ball
-                  Control) / 3
-                </p>
-              </div>
               <section
                 className={styles.attributeTable}
                 aria-label="Training effects"
@@ -405,6 +396,14 @@ export default function TrainingInfo({
                             ? styles.negative
                             : styles.zero
                         } ${subSkills.length ? styles.groupedStatCell : ""}`}
+                        style={
+                          subSkills.length &&
+                          !isCombo &&
+                          "random_01" in data &&
+                          data.random_01 != null
+                            ? { padding: 0 }
+                            : undefined
+                        }
                       >
                         {subSkills.length ? (
                           <>

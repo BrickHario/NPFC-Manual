@@ -259,6 +259,13 @@ export default function ComboTable({
                       className={`${styles.value} ${valueClass} ${
                         subSkills.length ? styles.groupedStatCell : ""
                       }`}
+                      style={
+                        subSkills.length &&
+                        row.kind === "card" &&
+                        row.data.random_01 != null
+                          ? { padding: 0 }
+                          : undefined
+                      }
                     >
                       {subSkills.length ? (
                         <>

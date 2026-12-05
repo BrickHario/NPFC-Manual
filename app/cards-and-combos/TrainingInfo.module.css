@@ -833,18 +833,6 @@
   margin: 45px auto 12px;
 }
 
-.tableTipp {
-  display: flow-root;
-  width: 100%;
-  margin-bottom: 10px;
-  color: var(--font_black);
-  text-align: left;
-}
-
-.tableTipp p {
-  margin: 0;
-}
-
 @media (max-width: 700px) {
   .attributeTableBlock {
     min-width: 700px;
@@ -853,10 +841,6 @@
     margin-bottom: 0;
     margin-left: 20px;
     margin-right: 20px;
-  }
-
-  .tableTipp {
-    font-size: 0.7em;
   }
 }
 

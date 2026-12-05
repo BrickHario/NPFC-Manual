@@ -392,16 +392,6 @@ export default function CardsAndCombos({
           onReset={resetFilters}
         />
 
-        <div className={styles.tableTipp}>
-          <p>
-            <strong>Shooting: </strong>(Accuracy + Power) / 2
-          </p>
-          <p>
-            <strong>Technique: </strong>(Dribbling + Tackling + Ball Control) /
-            3
-          </p>
-        </div>
-
         <ComboTable
           rows={visibleRows}
           matchActionLabels={matchActionLabels}

@@ -458,8 +458,8 @@ export type MatchActionCombo = {
 export const MATCH_ACTION_CATEGORIES: Record<number, { prefix: string; color: string }> = {
   1: { prefix: "C", color: "#595959" },
   2: { prefix: "A", color: "#2537aa" },
-  3: { prefix: "C", color: "#a31515" },
-  4: { prefix: "D", color: "#984153" },
+  3: { prefix: "C", color: "#860505" },
+  4: { prefix: "D", color: "#b4629e" },
   5: { prefix: "F", color: "#226b2a" },
   6: { prefix: "G", color: "#7d048a" },
   7: { prefix: "M", color: "#786000" },
