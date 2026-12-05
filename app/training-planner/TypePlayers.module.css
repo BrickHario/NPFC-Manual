@@ -97,6 +97,7 @@
   font-weight: 900;
   line-height: 0.9;
 }
+
 .coordinatesColumn {
   margin-bottom: 20px;
 }
@@ -264,6 +265,7 @@
   background: #eaf0ff;
   box-shadow: 6px 6px 0 #2041b0;
 }
+
 .player:focus-visible {
   outline: 3px solid #2041b0;
   outline-offset: 3px;
@@ -353,6 +355,7 @@
   z-index: 2;
   cursor: pointer;
 }
+
 .potentialOffset {
   position: absolute;
   bottom: 15px;
@@ -364,6 +367,7 @@
   transform: translateX(-18px);
   width: 100%;
 }
+
 .coordinatesColumn {
   position: relative;
   margin-bottom: 20px;
@@ -699,4 +703,16 @@
   .positionedPlayer:hover::before {
     filter: brightness(0.9);
   }
+}
+
+.playersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.playersHeader h2 {
+  margin: 0;
 }

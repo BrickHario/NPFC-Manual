@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import styles from "./TypePlayers.module.css";
+import trainingStyles from "./TrainingSelectFilter.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -57,6 +58,7 @@ type TypePlayersProps = {
   selectedPlayerKey: string | null;
   onSelectPlayer: (key: string) => void;
   onRemovePlayer: (id: number) => void;
+  onRemoveAllPlayers: () => void;
   onPositionChange: (id: number | null, axis: "x" | "y", value: number) => void;
   onMovementPositionChange: (
     id: number | null,
@@ -114,6 +116,7 @@ function IndividualGrade({
     (result, threshold, index) => (points >= threshold ? index : result),
     0,
   );
+
   const grade = ["E", "D", "C", "B", "A", "S"][level];
   const progress = getLevelProgress(points, level);
   const label = `${phase}: ${name}: ${grade} (${points} XP) — ${
@@ -169,6 +172,7 @@ export function TypePlayers({
   selectedPlayerKey,
   onSelectPlayer,
   onRemovePlayer,
+  onRemoveAllPlayers,
   onPositionChange,
   onMovementPositionChange,
   clampCoordinate,
@@ -197,13 +201,27 @@ export function TypePlayers({
       list.scrollLeft += itemRect.right - listRect.right;
     }
   }, [selectedPlayerKey]);
+
   return (
     <aside
       className={`${styles.players} ${
         players.length > 2 ? styles.hoverEnabled : ""
       }`}
     >
-      <h2>Players</h2>
+      <div className={styles.playersHeader}>
+        <h2>Players</h2>
+
+        {players.some((player) => player.id !== null) && (
+          <button
+            type="button"
+            style={{ background: "#cf3434" }}
+            className={trainingStyles.deleteAllButton}
+            onClick={onRemoveAllPlayers}
+          >
+            Delete All
+          </button>
+        )}
+      </div>
 
       <ul ref={playerListRef} className={styles.playerList}>
         {[...players]
@@ -219,7 +237,9 @@ export function TypePlayers({
               player.positionId === null
                 ? undefined
                 : POSITION_COLORS[getPosition(player.positionId)];
+
             const trainingWeeks = player.trainingCount ?? player.path.length;
+
             const developmentWeeks = Math.min(
               384,
               Math.max(
@@ -231,12 +251,15 @@ export function TypePlayers({
 
             const potentialPercent = player.potentialPercent;
             const isMovement = chartMode === "movement";
+
             const inputX = isMovement
               ? player.initialExtraValues?.[0] ?? 0
               : player.x;
+
             const inputY = isMovement
               ? player.initialExtraValues?.[1] ?? 0
               : player.y;
+
             const onCoordinateChange = isMovement
               ? onMovementPositionChange
               : onPositionChange;
@@ -279,6 +302,7 @@ export function TypePlayers({
                     >
                       i
                     </Link>
+
                     <button
                       type="button"
                       className={styles.removePlayer}
@@ -293,6 +317,7 @@ export function TypePlayers({
                     </button>
                   </>
                 )}
+
                 <span
                   className={styles.potentialOffset}
                   title="Current development time and potential curve value"
@@ -305,6 +330,7 @@ export function TypePlayers({
                       : "(…)"}
                   </span>
                 </span>
+
                 <div
                   className={styles.fatigueHud}
                   title={`Fatigue ${player.fatigue} · Recovery ${
@@ -315,6 +341,7 @@ export function TypePlayers({
                   <span className={styles.fatigueRecovery}>
                     -{player.weeklyRecovery ?? 0}/w
                   </span>
+
                   <div className={styles.fatigueMeter}>
                     <div className={styles.fatigueTail}>
                       <span
@@ -324,6 +351,7 @@ export function TypePlayers({
                         }}
                       />
                     </div>
+
                     <Image
                       src={`/fatigueIcon-${getFatigueColor(
                         player.fatigue,
@@ -339,6 +367,7 @@ export function TypePlayers({
 
                 <div className={styles.playerHeading}>
                   <span className={styles.playerName}>{player.name}</span>
+
                   <div className={styles.playerImage}>
                     <Image
                       src={player.imageUrl}
@@ -351,6 +380,7 @@ export function TypePlayers({
                       }}
                     />
                   </div>
+
                   <div
                     className={styles.matchActionGrid}
                     aria-label="Match Actions"
@@ -364,6 +394,7 @@ export function TypePlayers({
                         No Match Actions
                       </span>
                     ) : null}
+
                     {[...new Set(player.matchActions)]
                       .sort((a, b) => a - b)
                       .map((id) => {
@@ -383,6 +414,7 @@ export function TypePlayers({
                         );
                       })}
                   </div>
+
                   <div className={styles.typeComparison}>
                     <div className={styles.typeComparisonRow}>
                       <span
@@ -396,6 +428,7 @@ export function TypePlayers({
                       >
                         {getPlayerType(player.x, player.y)}
                       </span>
+
                       <div className={styles.vectorColumn}>
                         <div className={styles.coordinatesRow}>
                           {isMovement && player.isImported ? (
@@ -426,6 +459,7 @@ export function TypePlayers({
                                   onChange={(event) => {
                                     const value =
                                       event.currentTarget.valueAsNumber;
+
                                     if (Number.isFinite(value)) {
                                       onCoordinateChange(
                                         player.id,
@@ -459,6 +493,7 @@ export function TypePlayers({
                                   onChange={(event) => {
                                     const value =
                                       event.currentTarget.valueAsNumber;
+
                                     if (Number.isFinite(value)) {
                                       onCoordinateChange(
                                         player.id,
@@ -496,6 +531,7 @@ export function TypePlayers({
                       >
                         {player.finalType}
                       </span>
+
                       <div className={styles.vectorColumn}>
                         {chartMode === "types" &&
                           (player.xOverflow !== 0 ||
@@ -528,6 +564,7 @@ export function TypePlayers({
                               )}
                             </div>
                           )}
+
                         <div className={styles.resultCoordinates}>
                           <span
                             title={
@@ -555,6 +592,7 @@ export function TypePlayers({
                         const startGrade = String(attribute.grade ?? "—")
                           .trim()
                           .toUpperCase();
+
                         const finalGrade = String(
                           player.finalAttributes[index]?.grade ?? startGrade,
                         )
@@ -563,12 +601,15 @@ export function TypePlayers({
 
                         const startImage = rankImages[startGrade];
                         const finalImage = rankImages[finalGrade];
+
                         const finalAttribute =
                           player.finalAttributes[index] ?? attribute;
+
                         const startProgress = getLevelProgress(
                           attribute.value,
                           attribute.level,
                         );
+
                         const finalProgress = getLevelProgress(
                           finalAttribute.value,
                           finalAttribute.level,
@@ -610,6 +651,7 @@ export function TypePlayers({
                                   <span>{startGrade}</span>
                                 )}
                               </div>
+
                               <div
                                 className={styles.levelTrack}
                                 role="progressbar"
@@ -647,6 +689,7 @@ export function TypePlayers({
                                   <span>{finalGrade}</span>
                                 )}
                               </div>
+
                               <div
                                 className={styles.levelTrack}
                                 role="progressbar"
@@ -667,6 +710,7 @@ export function TypePlayers({
                         );
                       })}
                   </div>
+
                   <div className={styles.additionalSkillsRow}>
                     <div
                       className={`${styles.skillsGrid} ${styles.individualSkillsGrid}`}
@@ -686,12 +730,15 @@ export function TypePlayers({
                             unoptimized
                             className={styles.skillIcon}
                           />
+
                           <IndividualGrade
                             name={name}
                             points={player.initialSkillPoints[index]}
                             phase="Before training"
                           />
+
                           <span className={styles.downArrow}>⌄</span>
+
                           <IndividualGrade
                             name={name}
                             points={player.finalSkillPoints[index]}
