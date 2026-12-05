@@ -2,11 +2,15 @@
 
 import { useRef, useState } from "react";
 import { parseSaveFiles, type ImportedSavePlayer } from "./save-parser";
+import type { PlannerFormation } from "./formation-save";
 import styles from "./ImportSaveButton.module.css";
 import { lookupImportedPlayers } from "./import-player-lookup";
 
 type Props = {
-  onImport: (players: ImportedSavePlayer[]) => void;
+  onImport: (
+    players: ImportedSavePlayer[],
+    formation: PlannerFormation | null,
+  ) => void;
 };
 
 export default function ImportSaveButton({ onImport }: Props) {
@@ -30,7 +34,7 @@ export default function ImportSaveButton({ onImport }: Props) {
 
       const imported = await lookupImportedPlayers(save.players);
 
-      onImport(imported);
+      onImport(imported, save.formation);
 
       setSuccess(`${imported.length} players imported from ${save.fileName}`);
     } catch (caught) {

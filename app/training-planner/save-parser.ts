@@ -1,3 +1,5 @@
+import { readPlannerFormation, type PlannerFormation } from "./formation-save";
+
 export type ImportedSavePlayer = {
   id: number;
   name: string;
@@ -21,6 +23,7 @@ export type ParsedSave = {
   counter: number;
   players: ImportedSavePlayer[];
   emptySlots: number;
+  formation: PlannerFormation | null;
 };
 
 const SAVE_SIZE = 76120;
@@ -240,7 +243,13 @@ export function parseSave(buffer: ArrayBuffer, fileName: string): ParsedSave {
     throw new Error(`${fileName}: No occupied player slots found`);
   }
 
-  return { fileName, counter, players, emptySlots };
+  return {
+    fileName,
+    counter,
+    players,
+    emptySlots,
+    formation: readPlannerFormation(view, players),
+  };
 }
 
 export async function parseSaveFiles(files: File[]): Promise<ParsedSave> {

@@ -399,3 +399,9 @@
     font-size: 14px;
   }
 }
+
+.formationColumn {
+  width: 100%;
+  max-width: none;
+  align-self: start;
+}

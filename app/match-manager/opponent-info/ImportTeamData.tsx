@@ -33,6 +33,7 @@ import {
 import { predictOpponentLineup } from "./predict-opponent-lineup";
 import { isUnavailable } from "./player-availability";
 import type { TeamFormationSlot } from "./team-formation";
+import { savePlannerFormation } from "@/app/training-planner/formation-save";
 import { ensureTeamPlayersImported } from "@/app/training-planner/import-player-lookup";
 
 const POT_KEYS = [
@@ -1098,6 +1099,7 @@ function TrainingPlannerButton({ team }: { team: ImportedTeam }) {
 
     try {
       await ensureTeamPlayersImported(team.players);
+      savePlannerFormation(team.ownFormation ?? null);
       window.location.assign("/training-planner");
     } catch (caught) {
       setError(

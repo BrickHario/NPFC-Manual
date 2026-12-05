@@ -3,6 +3,8 @@ import {
   type ImportedSavePlayer,
 } from "@/app/training-planner/save-parser";
 
+import type { PlannerFormation } from "@/app/training-planner/formation-save";
+
 import { readForecastRankBase } from "./match-forecast";
 import { opponentTypeRows, playerFootBits } from "./saved-player-metadata";
 import {
@@ -108,6 +110,7 @@ export function readMyHomeStadium(view: DataView) {
 export type HomeStadium = ReturnType<typeof readMyHomeStadium>;
 
 export type ImportedTeam = {
+  ownFormation?: PlannerFormation | null;
   homeStadium: HomeStadium;
   ownRankBase: number | null;
   opponentRankBases: Record<number, number | null>;
@@ -441,6 +444,7 @@ export function parseTeamSave(
     fileName,
     counter: view.getUint32(0x04, true),
     homeStadium: readMyHomeStadium(view),
+    ownFormation: baseSave.formation,
     ownRankBase: readForecastRankBase(view, -1),
     opponentRankBases: Object.fromEntries(
       Array.from({ length: 44 }, (_, teamId) => [

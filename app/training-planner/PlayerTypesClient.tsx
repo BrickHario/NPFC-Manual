@@ -25,6 +25,12 @@ import {
 import ImportSaveButton from "./ImportSaveButton";
 import TypesChart from "./TypesChart";
 import MovementChart from "./MovementChart";
+import PlannerFormationView from "./PlannerFormationView";
+import {
+  readStoredPlannerFormation,
+  savePlannerFormation,
+  type PlannerFormation,
+} from "./formation-save";
 import { playerTypeRows } from "./player-type-data";
 import {
   PLAYER_TYPE_COLORS,
@@ -116,7 +122,6 @@ const SELECTED_PLAYER_STORAGE_KEY = "npfc-selected-player-v1";
 type Position = { x: number; y: number };
 type TrainingOrders = Record<string, SelectedTraining[]>;
 type PlayerEntry = PlayerTypeSelection | ImportedSavePlayer;
-
 type MovementPlayerDisplay = PlayerDisplay & {
   initialExtraValues: [number, number];
   finalExtraValues: [number, number];
@@ -364,7 +369,6 @@ export default function PlayerTypesClient({
 }: PlayerTypesClientProps) {
   const router = useRouter();
   const dbCurves = usePotentialCurves();
-
   const matchActionLookup = useMemo(
     () => new Map(matchActionLabels),
     [matchActionLabels],
@@ -373,7 +377,6 @@ export default function PlayerTypesClient({
   const [players, setPlayers] = useState<PlayerEntry[]>(initialPlayers);
 
   const [positions, setPositions] = useState<Record<string, Position>>({});
-
   const [movementPositions, setMovementPositions] = useState<
     Record<string, Position>
   >({});
@@ -381,8 +384,41 @@ export default function PlayerTypesClient({
   const [selectedPlayerKey, setSelectedPlayerKey] = useState<string | null>(
     null,
   );
+  const [scrollRequest, setScrollRequest] = useState<{ key: string } | null>(
+    null,
+  );
 
-  const [chartMode, setChartMode] = useState<"types" | "movement">("types");
+  useEffect(() => {
+    if (!scrollRequest) return;
+
+    const playerCard = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-player-key]"),
+    ).find((element) => element.dataset.playerKey === scrollRequest.key);
+
+    playerCard?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [scrollRequest]);
+
+  const handleChartSelect = useCallback(
+    (key: string | null) => {
+      if (players.length === 0) return;
+
+      setSelectedPlayerKey(key);
+      setScrollRequest(key === null ? null : { key });
+    },
+    [players.length],
+  );
+
+  const [viewMode, setViewMode] = useState<"formation" | "types" | "movement">(
+    "types",
+  );
+  const chartMode = viewMode === "movement" ? "movement" : "types";
+  const [formation, setFormation] = useState<PlannerFormation | null>(null);
 
   const [trainingOrders, setTrainingOrders] = useState<TrainingOrders>({});
 
@@ -399,6 +435,7 @@ export default function PlayerTypesClient({
   }, [initialPlayers]);
 
   useEffect(() => {
+    setFormation(readStoredPlannerFormation());
     setTrainingOrders(readTrainingOrders());
     setPositions(readPositions());
     setMovementPositions(readPositions(MOVEMENT_POSITION_STORAGE_KEY));
@@ -507,7 +544,12 @@ export default function PlayerTypesClient({
   }, [selectedPlayerKey, storageLoaded]);
 
   const handleImport = useCallback(
-    (imported: ImportedSavePlayer[]) => {
+    (
+      imported: ImportedSavePlayer[],
+      importedFormation: PlannerFormation | null,
+    ) => {
+      savePlannerFormation(importedFormation);
+      setFormation(importedFormation);
       const saved = readImportedPlayers();
 
       const map = new Map<number, ImportedSavePlayer>();
@@ -542,7 +584,6 @@ export default function PlayerTypesClient({
 
         return [...updated.values()];
       });
-
       router.refresh();
     },
     [router],
@@ -571,9 +612,10 @@ export default function PlayerTypesClient({
   const handleRemoveAllPlayers = useCallback(() => {
     savePlayerIds([]);
     saveImportedPlayers([]);
-
+    savePlannerFormation(null);
     localStorage.removeItem(TRAINING_STORAGE_KEY);
 
+    setFormation(null);
     setTrainingOrders({});
     setPlayers([]);
     setSelectedPlayerKey("dummy");
@@ -735,7 +777,6 @@ export default function PlayerTypesClient({
         trainingCatalog,
         id !== null && goalkeeperIds.includes(id),
       );
-
       const trainingGroups = getTrainingGroups(trainingsForPlayer);
 
       const curve =
@@ -749,20 +790,15 @@ export default function PlayerTypesClient({
       const developmentWeeks = imported ? player.developmentWeeks : 0;
 
       let finalSkillPoints = [...initialSkillPoints];
-
       const initialExtraValues: [number, number] = imported
         ? [...(player.extraValues ?? [0, 0])]
         : [movementPositions[key]?.x ?? 0, movementPositions[key]?.y ?? 0];
-
       let finalExtraValues: [number, number] = [...initialExtraValues];
-
       const movementPath: [number, number][] = [];
-
       let fatigue = Math.max(
         0,
         Math.min(1000, imported ? player.fatigue ?? 0 : 0),
       );
-
       let appliedTrainings = 0;
 
       for (const group of trainingGroups) {
@@ -788,7 +824,6 @@ export default function PlayerTypesClient({
         appliedTrainings++;
 
         const combinedChanges = Array<number>(10).fill(0);
-
         for (const { item, entry } of entries) {
           const rawChanges = [...entry.skillChanges];
           const randomBonus = entry.random_01 ?? 0;
@@ -808,7 +843,6 @@ export default function PlayerTypesClient({
         }
 
         const trainingWeeks = developmentWeeks + appliedTrainings - 1;
-
         const trainingPotentialPercent =
           getPotentialPercent(curve, trainingWeeks) ?? 100;
 
@@ -817,13 +851,11 @@ export default function PlayerTypesClient({
           combinedChanges,
           trainingPotentialPercent,
         );
-
         finalExtraValues = applyExtraValues(
           finalExtraValues,
           entries.reduce((sum, { entry }) => sum + (entry.xtra_01 ?? 0), 0),
           entries.reduce((sum, { entry }) => sum + (entry.xtra_02 ?? 0), 0),
         );
-
         movementPath.push([...finalExtraValues]);
       }
 
@@ -838,7 +870,6 @@ export default function PlayerTypesClient({
       );
 
       let currentPots = [...startPots];
-
       const path: ReturnType<typeof calculatePlayerPosition>[] = [];
 
       for (const group of trainingGroups) {
@@ -846,14 +877,12 @@ export default function PlayerTypesClient({
           const entry = trainingCatalog.get(`${item.kind}:${item.id}`);
           return entry ? [entry] : [];
         });
-
         if (entries.length !== group.length) continue;
 
         const step = calculateTrainingStep(
           currentPots,
           combineTrainingPots(entries),
         );
-
         currentPots = step.nextPots;
         path.push(step.position);
       }
@@ -969,36 +998,46 @@ export default function PlayerTypesClient({
             getPlayerType={getPlayerType}
           />
 
-          <section className={styles.chartColumn}>
+          <section
+            className={`${styles.chartColumn} ${
+              viewMode === "formation" ? styles.formationColumn : ""
+            }`}
+          >
             <div
               className={styles.chartSwitch}
               role="group"
               aria-label="Chart view"
             >
-              <button
-                type="button"
-                className={`${styles.chartSwitchButton} ${
-                  chartMode === "types" ? styles.chartSwitchActive : ""
-                }`}
-                aria-pressed={chartMode === "types"}
-                onClick={() => setChartMode("types")}
-              >
-                Player Types
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.chartSwitchButton} ${
-                  chartMode === "movement" ? styles.chartSwitchActive : ""
-                }`}
-                aria-pressed={chartMode === "movement"}
-                onClick={() => setChartMode("movement")}
-              >
-                Movement
-              </button>
+              {(
+                [
+                  ["formation", "Formation"],
+                  ["types", "Player Types"],
+                  ["movement", "Movement"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`${styles.chartSwitchButton} ${
+                    viewMode === mode ? styles.chartSwitchActive : ""
+                  }`}
+                  aria-pressed={viewMode === mode}
+                  onClick={() => setViewMode(mode)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-
-            {chartMode === "types" ? (
+            {viewMode === "formation" ? (
+              <PlannerFormationView
+                formation={formation}
+                loaded={storageLoaded}
+                language={language}
+                selectedPlayerKey={activePlayerKey}
+                selectableIds={players.map((player) => player.id)}
+                onSelectPlayer={handleChartSelect}
+              />
+            ) : chartMode === "types" ? (
               <TypesChart
                 players={playerViews.map((player) => ({
                   id: player.id,
@@ -1009,10 +1048,7 @@ export default function PlayerTypesClient({
                 }))}
                 selectedPlayerKey={activePlayerKey}
                 language={language}
-                onSelectPlayer={(key) => {
-                  if (players.length === 0) return;
-                  setSelectedPlayerKey(key);
-                }}
+                onSelectPlayer={handleChartSelect}
               />
             ) : (
               <MovementChart
@@ -1029,10 +1065,7 @@ export default function PlayerTypesClient({
                     path: player.movementPath.map(([x, y]) => ({ x, y })),
                   }))}
                 selectedPlayerKey={activePlayerKey}
-                onSelectPlayer={(key) => {
-                  if (players.length === 0) return;
-                  setSelectedPlayerKey(key);
-                }}
+                onSelectPlayer={handleChartSelect}
               />
             )}
           </section>

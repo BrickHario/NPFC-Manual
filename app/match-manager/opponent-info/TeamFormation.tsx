@@ -156,25 +156,41 @@ function PlayerMarker({
         {player.shirtNumber ?? "—"}
       </span>
       {unavailable && (
-        <Image
-          src="/blocked.png"
-          width={20}
-          height={20}
-          unoptimized
-          alt={availabilityLabel}
+        <span
           title={availabilityLabel}
           style={{
             position: "absolute",
             left: "calc(100% + 1px)",
             top: "50%",
             transform: "translateY(-50%)",
-            width: "3.4cqw",
-            height: "3.4cqw",
-            objectFit: "contain",
-            imageRendering: "pixelated",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            color: "#fff",
+            fontSize: "clamp(8px, 1.7cqw, 12px)",
+            lineHeight: 1,
+            whiteSpace: "nowrap",
+            textShadow: "1px 1px 0 #111, -1px -1px 0 #111",
             pointerEvents: "none",
           }}
-        />
+        >
+          <Image
+            src="/blocked.png"
+            width={20}
+            height={20}
+            unoptimized
+            alt={availabilityLabel}
+            style={{
+              width: "3.4cqw",
+              height: "3.4cqw",
+              objectFit: "contain",
+              imageRendering: "pixelated",
+            }}
+          />
+          {player.availability?.injured && (
+            <span>{player.availability.injuryWeeks}w</span>
+          )}
+        </span>
       )}
       <span className={labels.type} style={{ color: typeColor }}>
         {typeName ?? "—"}
