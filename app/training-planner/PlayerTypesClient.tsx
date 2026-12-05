@@ -128,6 +128,7 @@ type PlayerTypesClientProps = {
   initialLanguage: Language;
   initialPlayers: PlayerTypeSelection[];
   goalkeeperIds: number[];
+  playerPositions: Partial<Record<number, number>>;
   matchActionLabels: readonly (readonly [number, MatchActionLabel])[];
 };
 
@@ -357,6 +358,7 @@ export default function PlayerTypesClient({
   initialLanguage,
   initialPlayers,
   goalkeeperIds,
+  playerPositions,
   matchActionLabels,
 }: PlayerTypesClientProps) {
   const router = useRouter();
@@ -827,6 +829,7 @@ export default function PlayerTypesClient({
 
       return {
         id,
+        positionId: id === null ? null : playerPositions[id] ?? null,
         name: player.name,
         imageUrl: player.imageUrl,
         isImported: imported,
@@ -877,6 +880,7 @@ export default function PlayerTypesClient({
     language,
     dbCurves,
     goalkeeperIds,
+    playerPositions,
   ]);
 
   const selectedPlayer = playerViews.find(

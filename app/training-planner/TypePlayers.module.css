@@ -666,3 +666,37 @@
     column-gap: 0.75px;
   }
 }
+
+.playerList .player.positionedPlayer {
+  isolation: isolate;
+  background: transparent;
+}
+
+.positionedPlayer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 20px;
+  background-color: var(--player-position-color);
+  transition: filter var(--anim);
+  pointer-events: none;
+}
+
+.playerList .player.positionedPlayer.selectedPlayer {
+  background: transparent;
+}
+
+.positionedPlayer.selectedPlayer::before {
+  filter: brightness(0.9);
+}
+
+@media (hover: hover) {
+  .playerList .player.positionedPlayer:hover {
+    background: transparent;
+  }
+
+  .positionedPlayer:hover::before {
+    filter: brightness(0.9);
+  }
+}

@@ -964,9 +964,7 @@ export default function TrainingSelectFilter({
                 }
               >
                 <span
-                  className={`${styles.availableImage} ${
-                    entry.matchActionLabel ? styles.hasMatchActionLabel : ""
-                  }`}
+                  className={styles.availableImage}
                   style={{ position: "relative" }}
                 >
                   <span
@@ -1175,13 +1173,7 @@ export default function TrainingSelectFilter({
                       )}
 
                       <div className={styles.trainingCard}>
-                        <span
-                          className={`${styles.availableImage} ${
-                            entry.matchActionLabel
-                              ? styles.hasMatchActionLabel
-                              : ""
-                          }`}
-                        >
+                        <span className={styles.availableImage}>
                           <Image
                             src={entry.imageUrl}
                             alt=""

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import styles from "./TypePlayers.module.css";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,12 +10,14 @@ import {
   getFatigueColor,
   getFatigueProgress,
   getMatchActionLabelStyle,
+  getPosition,
   type MatchActionLabel,
   rankImages,
 } from "../../lib/utils";
 
 export type PlayerDisplay = {
   id: number | null;
+  positionId: number | null;
   name: string;
   isImported?: boolean;
   matchActions: number[];
@@ -64,6 +66,19 @@ type TypePlayersProps = {
   clampCoordinate: (value: number) => number;
   getPlayerType: (x: number, y: number) => string;
 };
+
+const POSITION_COLORS: Record<string, string> = {
+  GK: "#e4c7ff",
+  DF: "#ffb6ba",
+  MF: "#fff2bc",
+  ST: "#d9e4ff",
+};
+
+function getPositionOrder(positionId: number | null): number {
+  return positionId !== null && [0, 1, 2, 3].includes(positionId)
+    ? positionId
+    : 4;
+}
 
 const LEVEL_THRESHOLDS = [0, 50, 150, 350, 600, 1000] as const;
 
@@ -191,479 +206,505 @@ export function TypePlayers({
       <h2>Players</h2>
 
       <ul ref={playerListRef} className={styles.playerList}>
-        {[...players].reverse().map((player) => {
-          const playerKey = player.id === null ? "dummy" : String(player.id);
-          const isSelected = selectedPlayerKey === playerKey;
-          const trainingWeeks = player.trainingCount ?? player.path.length;
-          const developmentWeeks = Math.min(
-            384,
-            Math.max(
-              0,
-              (player.isImported ? player.developmentWeeks ?? 0 : 0) +
-                trainingWeeks,
-            ),
-          );
+        {[...players]
+          .reverse()
+          .sort(
+            (a, b) =>
+              getPositionOrder(a.positionId) - getPositionOrder(b.positionId),
+          )
+          .map((player) => {
+            const playerKey = player.id === null ? "dummy" : String(player.id);
+            const isSelected = selectedPlayerKey === playerKey;
+            const positionColor =
+              player.positionId === null
+                ? undefined
+                : POSITION_COLORS[getPosition(player.positionId)];
+            const trainingWeeks = player.trainingCount ?? player.path.length;
+            const developmentWeeks = Math.min(
+              384,
+              Math.max(
+                0,
+                (player.isImported ? player.developmentWeeks ?? 0 : 0) +
+                  trainingWeeks,
+              ),
+            );
 
-          const potentialPercent = player.potentialPercent;
-          const isMovement = chartMode === "movement";
-          const inputX = isMovement
-            ? player.initialExtraValues?.[0] ?? 0
-            : player.x;
-          const inputY = isMovement
-            ? player.initialExtraValues?.[1] ?? 0
-            : player.y;
-          const onCoordinateChange = isMovement
-            ? onMovementPositionChange
-            : onPositionChange;
+            const potentialPercent = player.potentialPercent;
+            const isMovement = chartMode === "movement";
+            const inputX = isMovement
+              ? player.initialExtraValues?.[0] ?? 0
+              : player.x;
+            const inputY = isMovement
+              ? player.initialExtraValues?.[1] ?? 0
+              : player.y;
+            const onCoordinateChange = isMovement
+              ? onMovementPositionChange
+              : onPositionChange;
 
-          return (
-            <li
-              className={`${styles.player} ${
-                isSelected ? styles.selectedPlayer : ""
-              }`}
-              data-player-key={playerKey}
-              key={playerKey}
-              tabIndex={0}
-              onClick={() => onSelectPlayer(playerKey)}
-              onKeyDown={(event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onSelectPlayer(playerKey);
+            return (
+              <li
+                className={`${styles.player} ${
+                  isSelected ? styles.selectedPlayer : ""
+                } ${positionColor ? styles.positionedPlayer : ""}`}
+                style={
+                  positionColor
+                    ? ({
+                        "--player-position-color": positionColor,
+                      } as CSSProperties)
+                    : undefined
                 }
-              }}
-              aria-label={`${player.name}${
-                isSelected ? ", selected" : ", select player"
-              }`}
-            >
-              {player.id !== null && (
-                <>
-                  <Link
-                    href={`/marketplace?sort=overall_desc&page=1&id=${player.id}`}
-                    className={styles.infoButton}
-                    aria-label={`View ${player.name} information`}
-                    title="Player info"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    i
-                  </Link>
-                  <button
-                    type="button"
-                    className={styles.removePlayer}
-                    aria-label={`Remove ${player.name}`}
-                    title="Remove player"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (player.id !== null) onRemovePlayer(player.id);
-                    }}
-                  >
-                    ×
-                  </button>
-                </>
-              )}
-              <span
-                className={styles.potentialOffset}
-                title="Current development time and potential curve value"
+                data-player-key={playerKey}
+                key={playerKey}
+                tabIndex={0}
+                onClick={() => onSelectPlayer(playerKey)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onSelectPlayer(playerKey);
+                  }
+                }}
+                aria-label={`${player.name}${
+                  isSelected ? ", selected" : ", select player"
+                }`}
               >
-                <span>{(developmentWeeks / 48).toFixed(2)}y</span>
-                <span style={{ display: "block" }}>
-                  {potentialPercent !== undefined &&
-                  Number.isFinite(potentialPercent)
-                    ? `(${potentialPercent.toFixed(1)}%)`
-                    : "(…)"}
-                </span>
-              </span>
-              <div
-                className={styles.fatigueHud}
-                title={`Fatigue ${player.fatigue} · Recovery ${
-                  player.weeklyRecovery ?? 0
-                }/w`}
-                onClick={(event) => event.stopPropagation()}
-              >
-                <span className={styles.fatigueRecovery}>
-                  -{player.weeklyRecovery ?? 0}/w
-                </span>
-                <div className={styles.fatigueMeter}>
-                  <div className={styles.fatigueTail}>
-                    <span
-                      className={styles.fatigueMarker}
-                      style={{ left: `${getFatigueProgress(player.fatigue)}%` }}
-                    />
-                  </div>
-                  <Image
-                    src={`/fatigueIcon-${getFatigueColor(player.fatigue)}.png`}
-                    alt={`Fatigue: ${getFatigueColor(player.fatigue)}`}
-                    width={20}
-                    height={20}
-                    className={styles.fatigueDot}
-                    unoptimized
-                  />
-                </div>
-              </div>
-
-              <div className={styles.playerHeading}>
-                <span className={styles.playerName}>{player.name}</span>
-                <div className={styles.playerImage}>
-                  <Image
-                    src={player.imageUrl}
-                    alt={player.name}
-                    fill
-                    sizes="64px"
-                    style={{
-                      objectFit: "contain",
-                      imageRendering: "pixelated",
-                    }}
-                  />
-                </div>
-                <div
-                  className={styles.matchActionGrid}
-                  aria-label="Match Actions"
-                >
-                  {player.matchActionsNeedImport ? (
-                    <span className={styles.matchActionHint}>
-                      Re-import save
-                    </span>
-                  ) : player.matchActions.length === 0 ? (
-                    <span className={styles.matchActionHint}>
-                      No Match Actions
-                    </span>
-                  ) : null}
-                  {[...new Set(player.matchActions)]
-                    .sort((a, b) => a - b)
-                    .map((id) => {
-                      const action = matchActionLookup.get(id);
-                      const title =
-                        action?.title ?? `Unmapped Match Action ID ${id}`;
-
-                      return (
-                        <span
-                          key={id}
-                          style={action?.style ?? getMatchActionLabelStyle(0)}
-                          title={title}
-                          aria-label={title}
-                        >
-                          {action?.label ?? id}
-                        </span>
-                      );
-                    })}
-                </div>
-                <div className={styles.typeComparison}>
-                  <div className={styles.typeComparisonRow}>
-                    <span
-                      className={styles.comparisonType}
-                      style={{
-                        color: player.typeColor,
-                        fontSize: 16,
-                        fontWeight: 300,
-                        textAlign: "center",
+                {player.id !== null && (
+                  <>
+                    <Link
+                      href={`/marketplace?sort=overall_desc&page=1&id=${player.id}`}
+                      className={styles.infoButton}
+                      aria-label={`View ${player.name} information`}
+                      title="Player info"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      i
+                    </Link>
+                    <button
+                      type="button"
+                      className={styles.removePlayer}
+                      aria-label={`Remove ${player.name}`}
+                      title="Remove player"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (player.id !== null) onRemovePlayer(player.id);
                       }}
                     >
-                      {getPlayerType(player.x, player.y)}
-                    </span>
-                    <div className={styles.vectorColumn}>
-                      <div className={styles.coordinatesRow}>
-                        {isMovement && player.isImported ? (
-                          <span
-                            className={styles.resultCoordinates}
-                            title="Before training: X = Defensive Movement, Y = Offensive Movement"
-                          >
-                            {player.movementDataAvailable &&
-                            player.initialExtraValues
-                              ? `X ${player.initialExtraValues[0]} / Y ${player.initialExtraValues[1]}`
-                              : "X — / Y —"}
-                          </span>
-                        ) : player.isImported ? (
-                          <span className={styles.resultCoordinates}>
-                            X {player.x} / Y {player.y}
-                          </span>
-                        ) : (
-                          <>
-                            <label className={styles.coordinate}>
-                              X
-                              <input
-                                onClick={(event) => event.stopPropagation()}
-                                type="number"
-                                min={0}
-                                max={100}
-                                step={1}
-                                value={inputX}
-                                onChange={(event) => {
-                                  const value =
-                                    event.currentTarget.valueAsNumber;
-                                  if (Number.isFinite(value)) {
-                                    onCoordinateChange(
-                                      player.id,
-                                      "x",
-                                      clampCoordinate(value),
-                                    );
-                                  }
-                                }}
-                                aria-label={`${player.name} ${
-                                  isMovement
-                                    ? "Defensive Movement"
-                                    : "X-Koordinate"
-                                }`}
-                                title={
-                                  isMovement ? "Defensive Movement" : undefined
-                                }
-                              />
-                            </label>
-
-                            <label className={styles.coordinate}>
-                              Y
-                              <input
-                                onClick={(event) => event.stopPropagation()}
-                                type="number"
-                                min={0}
-                                max={100}
-                                step={1}
-                                value={inputY}
-                                onChange={(event) => {
-                                  const value =
-                                    event.currentTarget.valueAsNumber;
-                                  if (Number.isFinite(value)) {
-                                    onCoordinateChange(
-                                      player.id,
-                                      "y",
-                                      clampCoordinate(value),
-                                    );
-                                  }
-                                }}
-                                aria-label={`${player.name} ${
-                                  isMovement
-                                    ? "Offensive Movement"
-                                    : "Y-Koordinate"
-                                }`}
-                                title={
-                                  isMovement ? "Offensive Movement" : undefined
-                                }
-                              />
-                            </label>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <span className={styles.comparisonArrow} aria-hidden="true">
-                    ⌄
+                      ×
+                    </button>
+                  </>
+                )}
+                <span
+                  className={styles.potentialOffset}
+                  title="Current development time and potential curve value"
+                >
+                  <span>{(developmentWeeks / 48).toFixed(2)}y</span>
+                  <span style={{ display: "block" }}>
+                    {potentialPercent !== undefined &&
+                    Number.isFinite(potentialPercent)
+                      ? `(${potentialPercent.toFixed(1)}%)`
+                      : "(…)"}
                   </span>
-
-                  <div className={styles.typeComparisonRow}>
-                    <span
-                      className={styles.comparisonType}
-                      style={{ color: player.finalTypeColor }}
-                    >
-                      {player.finalType}
-                    </span>
-                    <div className={styles.vectorColumn}>
-                      {chartMode === "types" &&
-                        (player.xOverflow !== 0 || player.yOverflow !== 0) && (
-                          <div className={styles.overhang}>
-                            {player.xOverflow !== 0 && (
-                              <span
-                                className={
-                                  player.xOverflow > 0
-                                    ? styles.positiveOverhang
-                                    : styles.negativeOverhang
-                                }
-                              >
-                                X {player.xOverflow > 0 ? "+" : ""}
-                                {player.xOverflow}
-                              </span>
-                            )}
-
-                            {player.yOverflow !== 0 && (
-                              <span
-                                className={
-                                  player.yOverflow > 0
-                                    ? styles.positiveOverhang
-                                    : styles.negativeOverhang
-                                }
-                              >
-                                Y {player.yOverflow > 0 ? "+" : ""}
-                                {player.yOverflow}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      <div className={styles.resultCoordinates}>
-                        <span
-                          title={
-                            chartMode === "movement"
-                              ? "After training: X = Defensive Movement, Y = Offensive Movement"
-                              : undefined
-                          }
-                        >
-                          {chartMode === "movement"
-                            ? player.movementDataAvailable &&
-                              player.finalExtraValues
-                              ? `X ${player.finalExtraValues[0]} / Y ${player.finalExtraValues[1]}`
-                              : "X — / Y —"
-                            : `X ${player.finalX} / Y ${player.finalY}`}
-                        </span>
-                      </div>
+                </span>
+                <div
+                  className={styles.fatigueHud}
+                  title={`Fatigue ${player.fatigue} · Recovery ${
+                    player.weeklyRecovery ?? 0
+                  }/w`}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <span className={styles.fatigueRecovery}>
+                    -{player.weeklyRecovery ?? 0}/w
+                  </span>
+                  <div className={styles.fatigueMeter}>
+                    <div className={styles.fatigueTail}>
+                      <span
+                        className={styles.fatigueMarker}
+                        style={{
+                          left: `${getFatigueProgress(player.fatigue)}%`,
+                        }}
+                      />
                     </div>
+                    <Image
+                      src={`/fatigueIcon-${getFatigueColor(
+                        player.fatigue,
+                      )}.png`}
+                      alt={`Fatigue: ${getFatigueColor(player.fatigue)}`}
+                      width={20}
+                      height={20}
+                      className={styles.fatigueDot}
+                      unoptimized
+                    />
                   </div>
                 </div>
 
-                <div className={styles.skillsGrid}>
-                  {player.startAttributes
-                    .slice(0, 7)
-                    .map((attribute, index) => {
-                      const startGrade = String(attribute.grade ?? "—")
-                        .trim()
-                        .toUpperCase();
-                      const finalGrade = String(
-                        player.finalAttributes[index]?.grade ?? startGrade,
-                      )
-                        .trim()
-                        .toUpperCase();
+                <div className={styles.playerHeading}>
+                  <span className={styles.playerName}>{player.name}</span>
+                  <div className={styles.playerImage}>
+                    <Image
+                      src={player.imageUrl}
+                      alt={player.name}
+                      fill
+                      sizes="64px"
+                      style={{
+                        objectFit: "contain",
+                        imageRendering: "pixelated",
+                      }}
+                    />
+                  </div>
+                  <div
+                    className={styles.matchActionGrid}
+                    aria-label="Match Actions"
+                  >
+                    {player.matchActionsNeedImport ? (
+                      <span className={styles.matchActionHint}>
+                        Re-import save
+                      </span>
+                    ) : player.matchActions.length === 0 ? (
+                      <span className={styles.matchActionHint}>
+                        No Match Actions
+                      </span>
+                    ) : null}
+                    {[...new Set(player.matchActions)]
+                      .sort((a, b) => a - b)
+                      .map((id) => {
+                        const action = matchActionLookup.get(id);
+                        const title =
+                          action?.title ?? `Unmapped Match Action ID ${id}`;
 
-                      const startImage = rankImages[startGrade];
-                      const finalImage = rankImages[finalGrade];
-                      const finalAttribute =
-                        player.finalAttributes[index] ?? attribute;
-                      const startProgress = getLevelProgress(
-                        attribute.value,
-                        attribute.level,
-                      );
-                      const finalProgress = getLevelProgress(
-                        finalAttribute.value,
-                        finalAttribute.level,
-                      );
+                        return (
+                          <span
+                            key={id}
+                            style={action?.style ?? getMatchActionLabelStyle(0)}
+                            title={title}
+                            aria-label={title}
+                          >
+                            {action?.label ?? id}
+                          </span>
+                        );
+                      })}
+                  </div>
+                  <div className={styles.typeComparison}>
+                    <div className={styles.typeComparisonRow}>
+                      <span
+                        className={styles.comparisonType}
+                        style={{
+                          color: player.typeColor,
+                          fontSize: 16,
+                          fontWeight: 300,
+                          textAlign: "center",
+                        }}
+                      >
+                        {getPlayerType(player.x, player.y)}
+                      </span>
+                      <div className={styles.vectorColumn}>
+                        <div className={styles.coordinatesRow}>
+                          {isMovement && player.isImported ? (
+                            <span
+                              className={styles.resultCoordinates}
+                              title="Before training: X = Defensive Movement, Y = Offensive Movement"
+                            >
+                              {player.movementDataAvailable &&
+                              player.initialExtraValues
+                                ? `X ${player.initialExtraValues[0]} / Y ${player.initialExtraValues[1]}`
+                                : "X — / Y —"}
+                            </span>
+                          ) : player.isImported ? (
+                            <span className={styles.resultCoordinates}>
+                              X {player.x} / Y {player.y}
+                            </span>
+                          ) : (
+                            <>
+                              <label className={styles.coordinate}>
+                                X
+                                <input
+                                  onClick={(event) => event.stopPropagation()}
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  step={1}
+                                  value={inputX}
+                                  onChange={(event) => {
+                                    const value =
+                                      event.currentTarget.valueAsNumber;
+                                    if (Number.isFinite(value)) {
+                                      onCoordinateChange(
+                                        player.id,
+                                        "x",
+                                        clampCoordinate(value),
+                                      );
+                                    }
+                                  }}
+                                  aria-label={`${player.name} ${
+                                    isMovement
+                                      ? "Defensive Movement"
+                                      : "X-Koordinate"
+                                  }`}
+                                  title={
+                                    isMovement
+                                      ? "Defensive Movement"
+                                      : undefined
+                                  }
+                                />
+                              </label>
 
-                      return (
+                              <label className={styles.coordinate}>
+                                Y
+                                <input
+                                  onClick={(event) => event.stopPropagation()}
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  step={1}
+                                  value={inputY}
+                                  onChange={(event) => {
+                                    const value =
+                                      event.currentTarget.valueAsNumber;
+                                    if (Number.isFinite(value)) {
+                                      onCoordinateChange(
+                                        player.id,
+                                        "y",
+                                        clampCoordinate(value),
+                                      );
+                                    }
+                                  }}
+                                  aria-label={`${player.name} ${
+                                    isMovement
+                                      ? "Offensive Movement"
+                                      : "Y-Koordinate"
+                                  }`}
+                                  title={
+                                    isMovement
+                                      ? "Offensive Movement"
+                                      : undefined
+                                  }
+                                />
+                              </label>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <span className={styles.comparisonArrow} aria-hidden="true">
+                      ⌄
+                    </span>
+
+                    <div className={styles.typeComparisonRow}>
+                      <span
+                        className={styles.comparisonType}
+                        style={{ color: player.finalTypeColor }}
+                      >
+                        {player.finalType}
+                      </span>
+                      <div className={styles.vectorColumn}>
+                        {chartMode === "types" &&
+                          (player.xOverflow !== 0 ||
+                            player.yOverflow !== 0) && (
+                            <div className={styles.overhang}>
+                              {player.xOverflow !== 0 && (
+                                <span
+                                  className={
+                                    player.xOverflow > 0
+                                      ? styles.positiveOverhang
+                                      : styles.negativeOverhang
+                                  }
+                                >
+                                  X {player.xOverflow > 0 ? "+" : ""}
+                                  {player.xOverflow}
+                                </span>
+                              )}
+
+                              {player.yOverflow !== 0 && (
+                                <span
+                                  className={
+                                    player.yOverflow > 0
+                                      ? styles.positiveOverhang
+                                      : styles.negativeOverhang
+                                  }
+                                >
+                                  Y {player.yOverflow > 0 ? "+" : ""}
+                                  {player.yOverflow}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        <div className={styles.resultCoordinates}>
+                          <span
+                            title={
+                              chartMode === "movement"
+                                ? "After training: X = Defensive Movement, Y = Offensive Movement"
+                                : undefined
+                            }
+                          >
+                            {chartMode === "movement"
+                              ? player.movementDataAvailable &&
+                                player.finalExtraValues
+                                ? `X ${player.finalExtraValues[0]} / Y ${player.finalExtraValues[1]}`
+                                : "X — / Y —"
+                              : `X ${player.finalX} / Y ${player.finalY}`}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.skillsGrid}>
+                    {player.startAttributes
+                      .slice(0, 7)
+                      .map((attribute, index) => {
+                        const startGrade = String(attribute.grade ?? "—")
+                          .trim()
+                          .toUpperCase();
+                        const finalGrade = String(
+                          player.finalAttributes[index]?.grade ?? startGrade,
+                        )
+                          .trim()
+                          .toUpperCase();
+
+                        const startImage = rankImages[startGrade];
+                        const finalImage = rankImages[finalGrade];
+                        const finalAttribute =
+                          player.finalAttributes[index] ?? attribute;
+                        const startProgress = getLevelProgress(
+                          attribute.value,
+                          attribute.level,
+                        );
+                        const finalProgress = getLevelProgress(
+                          finalAttribute.value,
+                          finalAttribute.level,
+                        );
+
+                        return (
+                          <div
+                            className={styles.skillItem}
+                            key={`${attribute.name}-${index}`}
+                            title={String(attribute.name)}
+                          >
+                            <Image
+                              src={getAttributeImage(
+                                String(attribute.name),
+                                index,
+                              )}
+                              alt={String(attribute.name)}
+                              width={46}
+                              height={46}
+                              unoptimized
+                              className={styles.skillIcon}
+                            />
+
+                            <div className={styles.gradeSlot}>
+                              <div
+                                className={styles.skillGrade}
+                                title={`${attribute.name}: ${startGrade} (${attribute.value})`}
+                              >
+                                {startImage ? (
+                                  <Image
+                                    src={startImage}
+                                    alt={`Rating ${startGrade}`}
+                                    width={15}
+                                    height={15}
+                                    unoptimized
+                                    className={styles.rankImage}
+                                  />
+                                ) : (
+                                  <span>{startGrade}</span>
+                                )}
+                              </div>
+                              <div
+                                className={styles.levelTrack}
+                                role="progressbar"
+                                aria-label={`${attribute.name}: ${Math.round(
+                                  startProgress,
+                                )}%`}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={Math.round(startProgress)}
+                              >
+                                <span
+                                  className={styles.levelDot}
+                                  style={{ bottom: `${startProgress}%` }}
+                                />
+                              </div>
+                            </div>
+
+                            <span className={styles.downArrow}>⌄</span>
+
+                            <div className={styles.gradeSlot}>
+                              <div
+                                className={styles.skillGrade}
+                                title={`${attribute.name}: ${finalGrade} (${finalAttribute.value})`}
+                              >
+                                {finalImage ? (
+                                  <Image
+                                    src={finalImage}
+                                    alt={`Rating ${finalGrade}`}
+                                    width={15}
+                                    height={15}
+                                    unoptimized
+                                    className={styles.rankImage}
+                                  />
+                                ) : (
+                                  <span>{finalGrade}</span>
+                                )}
+                              </div>
+                              <div
+                                className={styles.levelTrack}
+                                role="progressbar"
+                                aria-label={`${attribute.name}: ${Math.round(
+                                  finalProgress,
+                                )}%`}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={Math.round(finalProgress)}
+                              >
+                                <span
+                                  className={styles.levelDot}
+                                  style={{ bottom: `${finalProgress}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                  <div className={styles.additionalSkillsRow}>
+                    <div
+                      className={`${styles.skillsGrid} ${styles.individualSkillsGrid}`}
+                      aria-label="Individual skills before and after training"
+                    >
+                      {INDIVIDUAL_SKILLS.map(({ index, name, icon }) => (
                         <div
                           className={styles.skillItem}
-                          key={`${attribute.name}-${index}`}
-                          title={String(attribute.name)}
+                          key={index}
+                          title={name}
                         >
                           <Image
-                            src={getAttributeImage(
-                              String(attribute.name),
-                              index,
-                            )}
-                            alt={String(attribute.name)}
-                            width={46}
-                            height={46}
+                            src={icon}
+                            alt={name}
+                            width={15}
+                            height={15}
                             unoptimized
                             className={styles.skillIcon}
                           />
-
-                          <div className={styles.gradeSlot}>
-                            <div
-                              className={styles.skillGrade}
-                              title={`${attribute.name}: ${startGrade} (${attribute.value})`}
-                            >
-                              {startImage ? (
-                                <Image
-                                  src={startImage}
-                                  alt={`Rating ${startGrade}`}
-                                  width={15}
-                                  height={15}
-                                  unoptimized
-                                  className={styles.rankImage}
-                                />
-                              ) : (
-                                <span>{startGrade}</span>
-                              )}
-                            </div>
-                            <div
-                              className={styles.levelTrack}
-                              role="progressbar"
-                              aria-label={`${attribute.name}: ${Math.round(
-                                startProgress,
-                              )}%`}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={Math.round(startProgress)}
-                            >
-                              <span
-                                className={styles.levelDot}
-                                style={{ bottom: `${startProgress}%` }}
-                              />
-                            </div>
-                          </div>
-
+                          <IndividualGrade
+                            name={name}
+                            points={player.initialSkillPoints[index]}
+                            phase="Before training"
+                          />
                           <span className={styles.downArrow}>⌄</span>
-
-                          <div className={styles.gradeSlot}>
-                            <div
-                              className={styles.skillGrade}
-                              title={`${attribute.name}: ${finalGrade} (${finalAttribute.value})`}
-                            >
-                              {finalImage ? (
-                                <Image
-                                  src={finalImage}
-                                  alt={`Rating ${finalGrade}`}
-                                  width={15}
-                                  height={15}
-                                  unoptimized
-                                  className={styles.rankImage}
-                                />
-                              ) : (
-                                <span>{finalGrade}</span>
-                              )}
-                            </div>
-                            <div
-                              className={styles.levelTrack}
-                              role="progressbar"
-                              aria-label={`${attribute.name}: ${Math.round(
-                                finalProgress,
-                              )}%`}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={Math.round(finalProgress)}
-                            >
-                              <span
-                                className={styles.levelDot}
-                                style={{ bottom: `${finalProgress}%` }}
-                              />
-                            </div>
-                          </div>
+                          <IndividualGrade
+                            name={name}
+                            points={player.finalSkillPoints[index]}
+                            phase="After training"
+                          />
                         </div>
-                      );
-                    })}
-                </div>
-                <div className={styles.additionalSkillsRow}>
-                  <div
-                    className={`${styles.skillsGrid} ${styles.individualSkillsGrid}`}
-                    aria-label="Individual skills before and after training"
-                  >
-                    {INDIVIDUAL_SKILLS.map(({ index, name, icon }) => (
-                      <div
-                        className={styles.skillItem}
-                        key={index}
-                        title={name}
-                      >
-                        <Image
-                          src={icon}
-                          alt={name}
-                          width={15}
-                          height={15}
-                          unoptimized
-                          className={styles.skillIcon}
-                        />
-                        <IndividualGrade
-                          name={name}
-                          points={player.initialSkillPoints[index]}
-                          phase="Before training"
-                        />
-                        <span className={styles.downArrow}>⌄</span>
-                        <IndividualGrade
-                          name={name}
-                          points={player.finalSkillPoints[index]}
-                          phase="After training"
-                        />
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </li>
-          );
-        })}
+              </li>
+            );
+          })}
       </ul>
     </aside>
   );

@@ -667,10 +667,3 @@
   z-index: 3;
   pointer-events: none;
 }
-
-.hasMatchActionLabel .availableVector {
-  left: 30px;
-  width: calc(100% - 30px);
-  padding: 0 2px;
-  font-size: 11px;
-}

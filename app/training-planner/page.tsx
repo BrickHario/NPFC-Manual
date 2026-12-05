@@ -236,7 +236,9 @@ async function PlayerTypesData({
     playerIds.length > 0
       ? supabase
           .from("Player")
-          .select("id_player,name,match_actions,Potential_Curves(*)")
+          .select(
+            "id_player,name,id_position,match_actions,Potential_Curves(*)",
+          )
           .in("id_player", playerIds)
       : Promise.resolve({ data: [], error: null }),
 
@@ -445,6 +447,16 @@ async function PlayerTypesData({
     })
     .filter((player): player is PlayerTypeSelection => player !== null);
 
+  const playerPositions: Partial<Record<number, number>> = {};
+
+  for (const player of [
+    ...(positionsFirstResult.data ?? []),
+    ...(positionsSecondResult.data ?? []),
+    ...(playersResult.data ?? []),
+  ]) {
+    playerPositions[Number(player.id_player)] = player.id_position;
+  }
+
   return (
     <PotentialCurvesProvider value={initialPotentialCurves}>
       <PlayerTypesClient
@@ -452,6 +464,7 @@ async function PlayerTypesData({
         initialLanguage={initialLanguage}
         initialPlayers={initialPlayers}
         matchActionLabels={matchActionLabels}
+        playerPositions={playerPositions}
         goalkeeperIds={[
           ...(positionsFirstResult.data ?? []),
           ...(positionsSecondResult.data ?? []),
