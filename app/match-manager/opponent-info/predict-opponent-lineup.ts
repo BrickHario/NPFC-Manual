@@ -13,6 +13,103 @@ const POSITION_WEIGHTS = [
   [8, 8, 5, 8],
 ] as const;
 
+export type OwnForecastCandidate = {
+  id: number;
+  lineupRank: number;
+  positionId: number | null;
+  availability?: PlayerAvailability | null;
+  fatigue: number;
+  skills: number[];
+};
+
+export function getPositionScore(skills: number[], role: number): number {
+  return skills.reduce(
+    (sum, grade, index) => sum + grade * 20 * POSITION_WEIGHTS[index][role],
+    0,
+  );
+}
+
+export function completeOwnForecastLineup(
+  candidates: OwnForecastCandidate[],
+  requiredRoles: (number | null)[],
+): (OwnForecastCandidate | null)[] {
+  const available = candidates.filter(
+    (player) =>
+      !isUnavailable(player.availability) &&
+      Number.isInteger(player.lineupRank) &&
+      player.lineupRank >= 0 &&
+      player.lineupRank < 25 &&
+      player.skills.length === 10 &&
+      player.skills.every(
+        (grade) => Number.isInteger(grade) && grade >= 0 && grade <= 5,
+      ),
+  );
+  const slots: (OwnForecastCandidate | null)[] = Array.from(
+    { length: 18 },
+    () => null,
+  );
+  const used = new Set<number>();
+
+  function assign(slot: number, player: OwnForecastCandidate) {
+    slots[slot] = player;
+    used.add(player.id);
+  }
+
+  function preserve(start: number, end: number) {
+    for (let slot = start; slot < end; slot++) {
+      const player = available.find(
+        (entry) => entry.lineupRank === slot && !used.has(entry.id),
+      );
+      if (player) assign(slot, player);
+    }
+  }
+
+  function fill(start: number, end: number) {
+    for (const matchingOnly of [true, false]) {
+      for (let slot = start; slot < end; slot++) {
+        if (slots[slot]) continue;
+
+        const role = requiredRoles[slot] ?? null;
+        if (matchingOnly && role === null) continue;
+
+        const score = (player: OwnForecastCandidate) => {
+          const position = role ?? player.positionId;
+          return position === null
+            ? Math.max(
+                ...[0, 1, 2, 3].map((id) =>
+                  getPositionScore(player.skills, id),
+                ),
+              )
+            : getPositionScore(player.skills, position);
+        };
+
+        const next = available
+          .filter(
+            (player) =>
+              !used.has(player.id) &&
+              (!matchingOnly || player.positionId === role),
+          )
+          .sort(
+            (a, b) =>
+              score(b) - score(a) ||
+              a.fatigue - b.fatigue ||
+              a.lineupRank - b.lineupRank ||
+              a.id - b.id,
+          )[0];
+
+        if (next) assign(slot, next);
+      }
+    }
+  }
+
+  preserve(0, 11);
+  fill(0, 11);
+  preserve(11, 18);
+  fill(11, 18);
+
+  return slots;
+}
+
 const FORMATION_ROLE_MAP = [0, 1, 1, 2, 2, 2, 3] as const;
 
 const TYPE_SORT_VALUES = [
@@ -156,10 +253,7 @@ export function predictOpponentLineup(
       return [];
     }
 
-    const positionScore = player.skills.reduce(
-      (sum, grade, index) => sum + grade * 20 * POSITION_WEIGHTS[index][role],
-      0,
-    );
+    const positionScore = getPositionScore(player.skills, role);
     const fatiguePenalty = Math.floor((player.fatigue * playerPreference) / 25);
 
     return [

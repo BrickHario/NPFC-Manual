@@ -30,7 +30,11 @@ import {
   type TeamExperienceGrades,
   type TeamStatsPlayer,
 } from "./team-stats";
-import { predictOpponentLineup } from "./predict-opponent-lineup";
+import {
+  completeOwnForecastLineup,
+  predictOpponentLineup,
+  type OwnForecastCandidate,
+} from "./predict-opponent-lineup";
 import { isUnavailable } from "./player-availability";
 import type { TeamFormationSlot } from "./team-formation";
 import { savePlannerFormation } from "@/app/training-planner/formation-save";
@@ -714,35 +718,99 @@ function getImportedMatchForecast(
       opponentSlots[entry.lineupSlot] = { skills: player.skills };
     }
   }
-  const ownSlots: (MatchPlayer | null)[] = Array.from(
-    { length: 18 },
-    () => null,
+  const savedByRank = new Map(
+    team.players.flatMap((player) =>
+      player.lineupRank !== null &&
+      Number.isInteger(player.lineupRank) &&
+      player.lineupRank >= 0 &&
+      player.lineupRank < 25
+        ? [[player.lineupRank, player] as const]
+        : [],
+    ),
   );
+
+  const candidates: OwnForecastCandidate[] = [];
   const comparisonSlots: (MatchPlayer | null)[] = Array.from(
     { length: 18 },
     () => null,
   );
-  const excludedBench: string[] = [];
-  for (const player of team.players) {
-    const rank = player.lineupRank;
-    if (rank == null || !Number.isInteger(rank) || rank < 0 || rank >= 18)
-      continue;
-    if (isUnavailable(player.availability) && rank < 11) continue;
+  const excludedPlayers: string[] = [];
+
+  for (const [rank, player] of savedByRank) {
+    const unavailablePlayer = isUnavailable(player.availability);
+
+    if (rank < 18 && unavailablePlayer) {
+      excludedPlayers.push(`${player.name} (slot ${rank + 1})`);
+    }
+
     if (
       player.skillPoints.length !== 10 ||
       player.skillPoints.some((xp) => !Number.isFinite(xp) || xp < 0)
-    )
-      return unavailable("Invalid saved skill data.");
-    const matchPlayer = { skills: player.skillPoints.map(xpToForecastGrade) };
-    comparisonSlots[rank] = matchPlayer;
-    if (isUnavailable(player.availability)) {
-      excludedBench.push(`${player.name} (ID ${player.id}, slot ${rank + 1})`);
+    ) {
+      if (rank < 18 && !unavailablePlayer)
+        return unavailable("Invalid saved skill data.");
       continue;
     }
-    ownSlots[rank] = matchPlayer;
+
+    const skills = player.skillPoints.map(xpToForecastGrade);
+
+    if (rank < 18) comparisonSlots[rank] = { skills };
+
+    candidates.push({
+      id: player.id,
+      lineupRank: rank,
+      positionId: getOwnPositionId(player.position),
+      availability: player.availability,
+      fatigue: player.fatigue ?? 0,
+      skills,
+    });
   }
+
+  const formationSlots = new Map(
+    (team.ownFormation?.slots ?? []).map((slot) => [slot.slot_id, slot]),
+  );
+
+  const requiredRoles = Array.from({ length: 18 }, (_, rank) => {
+    const slot = rank < 11 ? formationSlots.get(rank) : undefined;
+    if (slot) {
+      if (slot.slot_id === 0) return 0;
+      if (slot.fieldY < 6) return 1;
+      if (slot.fieldY < 10) return 2;
+      return 3;
+    }
+
+    const original = savedByRank.get(rank);
+    return original ? getOwnPositionId(original.position) : null;
+  });
+
+  const completedLineup = completeOwnForecastLineup(candidates, requiredRoles);
+  const ownSlots: (MatchPlayer | null)[] = completedLineup.map((player) =>
+    player ? { skills: player.skills } : null,
+  );
+
   if (ownSlots.slice(0, 11).some((player) => !player))
-    return unavailable("Your saved lineup needs 11 available starters.");
+    return unavailable(
+      "Your squad needs at least 11 available players with valid saved lineup data.",
+    );
+
+  const namesById = new Map(
+    team.players.map((player) => [player.id, player.name]),
+  );
+  const replacements = completedLineup.flatMap((player, rank) => {
+    const original = savedByRank.get(rank);
+    if (!player || player.id === original?.id) return [];
+
+    return [
+      {
+        rank,
+        label: `${original?.name ?? `Empty slot ${rank + 1}`} → ${
+          namesById.get(player.id) ?? `Player #${player.id}`
+        }`,
+      },
+    ];
+  });
+
+  const starterReplacements = replacements.filter((entry) => entry.rank < 11);
   if (opponentSlots.slice(0, 11).some((player) => !player))
     return unavailable("Opponent lineup needs 11 available starters.");
   try {
@@ -764,39 +832,59 @@ function getImportedMatchForecast(
           ownRankBase,
           homeSide,
         );
-    const comparisonStrength = getTeamForecastStrength(comparisonSlots);
-    const comparison = ownHome
-      ? getResultsForecast(
-          comparisonStrength,
-          opponentStrength,
-          ownRankBase,
-          opponentRankBase,
-          homeSide,
-        )
-      : getResultsForecast(
-          opponentStrength,
-          comparisonStrength,
-          opponentRankBase,
-          ownRankBase,
-          homeSide,
-        );
     const format = (result: ReturnType<typeof getResultsForecast>) =>
       result
         ? `${result.team0Win} / ${result.draw} / ${result.team1Win}`
         : "Unavailable";
+
     const details = [
       `Opponent: DEF ${opponentStrength.defense}, OFF ${opponentStrength.offense}, Rank Base ${opponentRankBase}`,
       `${team.abbreviation}: DEF ${ownStrength.defense}, OFF ${ownStrength.offense}, Rank Base ${ownRankBase}`,
       `Home advantage: ${ownHome ? team.abbreviation : "Opponent"}`,
       `Forecast: ${format(forecast)}`,
-      `Excluded own substitutes: ${excludedBench.join(", ") || "None"}`,
-      `Including excluded own substitutes (diagnostic only): DEF ${comparisonStrength.defense}, OFF ${comparisonStrength.offense}`,
-      `Comparison: ${format(comparison)}`,
-    ].join("\n");
+      `Excluded unavailable players: ${excludedPlayers.join(", ") || "None"}`,
+      `Forecast lineup changes: ${
+        replacements
+          .map((entry) => `Slot ${entry.rank + 1}: ${entry.label}`)
+          .join("; ") || "None"
+      }`,
+    ];
+
+    if (comparisonSlots.slice(0, 11).every(Boolean)) {
+      try {
+        const comparisonStrength = getTeamForecastStrength(comparisonSlots);
+        const comparison = ownHome
+          ? getResultsForecast(
+              comparisonStrength,
+              opponentStrength,
+              ownRankBase,
+              opponentRankBase,
+              homeSide,
+            )
+          : getResultsForecast(
+              opponentStrength,
+              comparisonStrength,
+              opponentRankBase,
+              ownRankBase,
+              homeSide,
+            );
+        details.push(
+          `Original saved lineup including unavailable players (diagnostic only): DEF ${comparisonStrength.defense}, OFF ${comparisonStrength.offense}`,
+          `Comparison: ${format(comparison)}`,
+        );
+      } catch {}
+    }
+
     return {
       forecast,
-      message: forecast ? "" : "Match forecast unavailable.",
-      details,
+      message: !forecast
+        ? "Match forecast unavailable."
+        : starterReplacements.length > 0
+        ? `Forecast replacements: ${starterReplacements
+            .map((entry) => entry.label)
+            .join("; ")}`
+        : "",
+      details: details.join("\n"),
     };
   } catch {
     return unavailable("Invalid match skill data.");
@@ -838,9 +926,10 @@ export function ImportedTeamFormation({
   const lineup = team?.opponentLineups[teamId];
   const opponentRoster = team?.opponents[teamId] ?? [];
   const roster = new Map(opponentRoster.map((player) => [player.id, player]));
+  const profileTeamId = team?.opponentSourceTeamIds?.[teamId] ?? teamId;
   const profilesBySlot = new Map(
     typeProfiles
-      .filter((profile) => profile.team_id === teamId)
+      .filter((profile) => profile.team_id === profileTeamId)
       .map((profile) => [profile.slot_id, profile]),
   );
   const getTypeProfile = (rosterSlot: number): TeamPlayerTypeProfile | null => {

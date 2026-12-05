@@ -19,6 +19,7 @@ export {
 
 export type SavedOpponentPlayer = {
   id: number;
+  saveId?: number;
   availability: PlayerAvailability | null;
   rosterSlot: number;
   fatigue: number;
@@ -114,6 +115,7 @@ export type ImportedTeam = {
   homeStadium: HomeStadium;
   ownRankBase: number | null;
   opponentRankBases: Record<number, number | null>;
+  opponentSourceTeamIds?: Record<number, number>;
   name: string;
   abbreviation: string;
   fileName: string;
@@ -134,6 +136,36 @@ const TEAM_NAME_LENGTH = 0x30;
 const SAVE_ROSTER_OFFSET = 0x0c6e;
 const PLAYER_SIZE = 0x98;
 const EMPTY_PLAYER_ID = 1016;
+const CARAVELA_TEAM_ID = 44;
+const CARAVELA_SLOT_OFFSET = 0x12770;
+const INTERNATIONAL_TEAM_START = 31;
+const INTERNATIONAL_PLAYER_START = 792;
+const CARAVELA_PLAYER_START = 1000;
+const TEMPLATE_PLAYER_COUNT = 16;
+
+export function readCaravelaTeamSlot(view: DataView): number | null {
+  if (view.byteLength < CARAVELA_SLOT_OFFSET + 2) return null;
+  const slot = view.getInt16(CARAVELA_SLOT_OFFSET, true);
+  return slot >= INTERNATIONAL_TEAM_START && slot < CARAVELA_TEAM_ID
+    ? slot
+    : null;
+}
+
+function resolveOpponentPlayerId(
+  saveId: number,
+  caravelaSlot: number | null,
+): number {
+  if (caravelaSlot === null) return saveId;
+
+  const start =
+    INTERNATIONAL_PLAYER_START +
+    (caravelaSlot - INTERNATIONAL_TEAM_START) * TEMPLATE_PLAYER_COUNT;
+  const index = saveId - start;
+
+  return index >= 0 && index < TEMPLATE_PLAYER_COUNT
+    ? CARAVELA_PLAYER_START + index
+    : saveId;
+}
 
 const STORAGE_KEY = "npfc-imported-team-v12";
 
@@ -254,6 +286,7 @@ export function readOpponentLineup(
   view: DataView,
   teamId: number,
 ): SavedOpponentLineup {
+  const caravelaSlot = readCaravelaTeamSlot(view);
   const base = teamId * 0x260;
   const primary = Array.from({ length: 25 }, (_, i) =>
     view.getUint8(base + 0x2573 + i),
@@ -285,7 +318,7 @@ export function readOpponentLineup(
     rosterSlot: number,
     lineupSlot: number,
   ): SavedLineupSlot => ({
-    playerId: playerIdAt(rosterSlot),
+    playerId: resolveOpponentPlayerId(playerIdAt(rosterSlot), caravelaSlot),
     rosterSlot,
     lineupSlot,
     primaryRank: primary.indexOf(rosterSlot),
@@ -398,15 +431,21 @@ export function parseTeamSave(
 
   const opponents: Record<number, SavedOpponentPlayer[]> = {};
   const opponentLineups: Record<number, SavedOpponentLineup> = {};
+  const opponentRankBases: Record<number, number | null> = {};
+  const opponentSourceTeamIds: Record<number, number> = {};
+  const caravelaSlot = readCaravelaTeamSlot(view);
 
-  for (let teamId = 0; teamId < 44; teamId++) {
+  for (let teamId = 0; teamId < CARAVELA_TEAM_ID; teamId++) {
+    const displayTeamId = teamId === caravelaSlot ? CARAVELA_TEAM_ID : teamId;
     const roster: SavedOpponentPlayer[] = [];
     const seen = new Set<number>();
 
     for (let slot = 0; slot < 25; slot++) {
-      const id = view.getUint16(0x2632 + teamId * 0x260 + slot * 2, true);
+      const saveId = view.getUint16(0x2632 + teamId * 0x260 + slot * 2, true);
 
-      if (id >= EMPTY_PLAYER_ID || seen.has(id)) continue;
+      if (saveId >= EMPTY_PLAYER_ID || seen.has(saveId)) continue;
+
+      const id = resolveOpponentPlayerId(saveId, caravelaSlot);
 
       const offset = 0x25b0 + teamId * 0x260 + slot * 5;
 
@@ -415,15 +454,16 @@ export function parseTeamSave(
         (_, i) => (bytes[offset + (i >> 1)] >> ((i & 1) * 4)) & 15,
       );
 
-      seen.add(id);
+      seen.add(saveId);
 
       roster.push({
         id,
+        ...(id !== saveId ? { saveId } : {}),
         rosterSlot: slot,
-        availability: readPlayerAvailability(view, id),
-        fatigue: Math.max(0, view.getInt16(0x9716 + id * 0x24, true)),
+        availability: readPlayerAvailability(view, saveId),
+        fatigue: Math.max(0, view.getInt16(0x9716 + saveId * 0x24, true)),
         skills,
-        shirtNumber: readShirtNumber(bytes, id),
+        shirtNumber: readShirtNumber(bytes, saveId),
         typeIndex: readOpponentType(bytes, teamId, slot),
         foot:
           playerFootBits[id] === "1"
@@ -434,8 +474,10 @@ export function parseTeamSave(
       });
     }
 
-    opponents[teamId] = roster;
-    opponentLineups[teamId] = readOpponentLineup(view, teamId);
+    opponents[displayTeamId] = roster;
+    opponentLineups[displayTeamId] = readOpponentLineup(view, teamId);
+    opponentRankBases[displayTeamId] = readForecastRankBase(view, teamId);
+    opponentSourceTeamIds[displayTeamId] = teamId;
   }
 
   return {
@@ -446,12 +488,8 @@ export function parseTeamSave(
     homeStadium: readMyHomeStadium(view),
     ownFormation: baseSave.formation,
     ownRankBase: readForecastRankBase(view, -1),
-    opponentRankBases: Object.fromEntries(
-      Array.from({ length: 44 }, (_, teamId) => [
-        teamId,
-        readForecastRankBase(view, teamId),
-      ]),
-    ),
+    opponentRankBases,
+    opponentSourceTeamIds,
     opponents,
     opponentLineups,
     players: baseSave.players.map((player) => {

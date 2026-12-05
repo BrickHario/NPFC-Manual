@@ -151,7 +151,12 @@ async function getTeamTypeProfiles(teamId: number): Promise<{
     .select(
       "team_id,slot_id,extra_01,extra_02,pot_01,pot_02,pot_03,pot_04,pot_05,pot_06,pot_07,pot_08,pot_09,pot_10,pot_11,pot_12",
     )
-    .eq("team_id", teamId)
+    .in(
+      "team_id",
+      teamId === 44
+        ? Array.from({ length: 14 }, (_, index) => 31 + index)
+        : [teamId],
+    )
     .order("slot_id");
 
   return {
