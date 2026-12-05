@@ -572,8 +572,12 @@ export default function PlayerTypesClient({
     savePlayerIds([]);
     saveImportedPlayers([]);
 
+    localStorage.removeItem(TRAINING_STORAGE_KEY);
+
+    setTrainingOrders({});
     setPlayers([]);
     setSelectedPlayerKey("dummy");
+    setRequestedTrainingKey(null);
 
     if (window.location.search.includes("playerId=")) {
       router.replace("/training-planner");

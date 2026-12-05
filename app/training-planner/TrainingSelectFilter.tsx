@@ -79,11 +79,13 @@ const directions = [
 
 const sortOptions = [
   { value: "all", label: "Sort by Direction" },
+  { value: "length-high", label: "Highest Length" },
+  { value: "length-low", label: "Lowest Length" },
   { value: "zero", label: "No movement" },
   ...directions,
 ] as const;
 
-type Direction = "all" | "zero" | typeof directions[number]["value"];
+type Direction = typeof sortOptions[number]["value"];
 
 type MatchFilter = keyof typeof labels.match;
 
@@ -596,6 +598,15 @@ export default function TrainingSelectFilter({
       (option) => option.value === direction,
     );
 
+    const vectorLength = (entry: TrainingEntry) => {
+      const vector =
+        chartMode === "movement"
+          ? availableMovementVectors.get(entryKey(entry))
+          : trainingVectors.get(entryKey(entry));
+
+      return vector ? Math.hypot(vector.dx, vector.dy) : 0;
+    };
+
     const projection = (entry: TrainingEntry) => {
       const vector = trainingVectors.get(entryKey(entry));
 
@@ -643,7 +654,7 @@ export default function TrainingSelectFilter({
           return false;
         }
 
-        if (direction !== "all") {
+        if (direction === "zero" || selectedDirection) {
           const vector = trainingVectors.get(entryKey(entry));
 
           if (vector?.direction !== direction) {
@@ -658,6 +669,15 @@ export default function TrainingSelectFilter({
         );
       })
       .sort((a, b) => {
+        if (direction === "length-high" || direction === "length-low") {
+          const difference =
+            direction === "length-high"
+              ? vectorLength(b) - vectorLength(a)
+              : vectorLength(a) - vectorLength(b);
+
+          if (difference !== 0) return difference;
+        }
+
         if (matchFilter === "fatigueHigh") {
           const difference = b.fatigueChange - a.fatigueChange;
           if (difference !== 0) return difference;
@@ -691,6 +711,8 @@ export default function TrainingSelectFilter({
   }, [
     trainings,
     trainingVectors,
+    availableMovementVectors,
+    chartMode,
     language,
     search,
     showCards,
