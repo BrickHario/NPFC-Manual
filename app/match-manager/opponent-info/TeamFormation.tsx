@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import TeamStats from "./TeamStats";
 import type { TeamStatsPlayer } from "./team-stats";
@@ -11,6 +11,8 @@ import {
 } from "./player-availability";
 import TypesChart from "@/app/training-planner/TypesChart";
 import MovementChart from "@/app/training-planner/MovementChart";
+import type { PlannerFormation } from "@/app/training-planner/formation-save";
+import { readImportedTeam } from "./team-save-parser";
 import { playerTypeRows } from "@/app/training-planner/player-type-data";
 import { calculatePlayerPosition } from "@/app/training-planner/player-type-calculation";
 import chartStyles from "@/app/training-planner/TypesChart.module.css";
@@ -108,11 +110,15 @@ function PlayerMarker({
   player,
   position,
   loadingNames,
+  selected,
+  onSelect,
 }: {
   language: Language;
   player: FormationPlayer;
   position?: Position;
   loadingNames: boolean;
+  selected: boolean;
+  onSelect: (key: string) => void;
 }) {
   const typeIndex = player.typeIndex;
   const unavailable = isUnavailable(player.availability);
@@ -129,29 +135,28 @@ function PlayerMarker({
     <button
       type="button"
       className={labels.marker}
+      style={selected ? { zIndex: 5 } : undefined}
       disabled={loadingNames}
       aria-label={`Show ${player.name} in player list`}
       title={`${player.name} · #${player.shirtNumber ?? "—"} · ${
         typeName ?? "Unknown type"
       }${unavailable ? ` · ${availabilityLabel}` : ""}`}
-      onClick={() => {
-        document
-          .getElementById(`saved-opponent-player-${player.playerId}`)
-          ?.scrollIntoView({
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-              .matches
-              ? "auto"
-              : "smooth",
-            block: "nearest",
-            inline: "center",
-          });
-      }}
+      aria-pressed={selected}
+      onClick={() => onSelect(String(player.playerId))}
     >
       <span className={labels.name}>{loadingNames ? "…" : player.name}</span>
       <span
         className={`${styles.formationCircle} ${
           position ? POSITION_CLASSES[position] : labels.unknownPosition
         } ${labels.number}`}
+        style={{
+          transform: selected
+            ? "translate(-50%, -50%) scale(1.12)"
+            : "translate(-50%, -50%)",
+          boxShadow: selected ? "0 0 0 2px #fff" : undefined,
+          transition:
+            "transform var(--anim, 180ms ease), box-shadow var(--anim, 180ms ease)",
+        }}
       >
         {player.shirtNumber ?? "—"}
       </span>
@@ -296,9 +301,19 @@ export default function TeamFormation({
   const [switchRotation, setSwitchRotation] = useState(0);
   const hasImportedTeam = ownPlayers !== undefined;
   const chartMode = hasImportedTeam ? requestedChartMode : "formation";
-  const showOwnTeam =
-    hasImportedTeam && selectedTeam === "own" && chartMode !== "formation";
+  const showOwnTeam = hasImportedTeam && selectedTeam === "own";
   const chartLoading = !showOwnTeam && loadingNames;
+  const [ownFormation, setOwnFormation] = useState<
+    PlannerFormation | null | undefined
+  >(undefined);
+
+  useEffect(() => {
+    setOwnFormation(
+      ownPlayers === undefined
+        ? undefined
+        : readImportedTeam()?.ownFormation ?? null,
+    );
+  }, [ownPlayers]);
 
   const currentPlayers = useMemo(
     () =>
@@ -359,20 +374,42 @@ export default function TeamFormation({
       }
     : undefined;
 
-  const substituteCount = Math.min(
-    7,
-    (benchPlayers ?? []).filter((player) => !isUnavailable(player.availability))
-      .length,
-  );
-  const reserveCount = Math.max(
-    0,
-    (benchPlayers?.length ?? 0) - substituteCount,
-  );
-  const benchRowCount = Math.max(3, 1 + 2 * Math.ceil(reserveCount / 7));
-  const fieldImage = getFieldImage(stadiumId);
+  const formationSlots = showOwnTeam ? ownFormation?.slots ?? [] : slots;
+  const formationPlayers: FormationPlayer[] = showOwnTeam
+    ? (ownFormation?.players ?? []).map((player) => ({
+        slotId: player.rank,
+        playerId: player.id,
+        name: player.name,
+        shirtNumber: player.shirtNumber,
+        typeIndex: player.typeIndex,
+        availability: player.availability,
+        positionId: player.positionId,
+      }))
+    : players ?? [];
+
   const bySlot = new Map(
-    players?.map((player) => [player.slotId, player]) ?? [],
+    formationPlayers.map((player) => [player.slotId, player]),
   );
+
+  const formationBench: (FormationPlayer | undefined)[] = showOwnTeam
+    ? Array.from({ length: 14 }, (_, index) => bySlot.get(index + 11))
+    : benchPlayers ?? [];
+
+  const substituteCount = showOwnTeam
+    ? 7
+    : Math.min(
+        7,
+        (benchPlayers ?? []).filter(
+          (player) => !isUnavailable(player.availability),
+        ).length,
+      );
+
+  const reserveCount = Math.max(0, formationBench.length - substituteCount);
+  const benchRowCount = Math.max(3, 1 + 2 * Math.ceil(reserveCount / 7));
+  const fieldImage = getFieldImage(
+    showOwnTeam ? ownFormation?.stadiumId ?? null : stadiumId,
+  );
+  const formationLoading = !showOwnTeam && loadingNames;
 
   return (
     <section
@@ -416,13 +453,7 @@ export default function TeamFormation({
               }`}
               style={switchButtonStyle}
               aria-pressed={chartMode === "formation"}
-              onClick={() => {
-                if (showOwnTeam)
-                  setSwitchRotation((rotation) => rotation + 180);
-                setSelectedTeam("opponent");
-                setSelectedPlayerKey(null);
-                setChartMode("formation");
-              }}
+              onClick={() => setChartMode("formation")}
             >
               Formation
             </button>
@@ -464,21 +495,12 @@ export default function TeamFormation({
             <button
               type="button"
               className={`${forecastStyles.switchButton} ${forecastStyles.teamSwitchButton}`}
-              disabled={chartMode === "formation"}
-              title={
-                chartMode === "formation"
-                  ? "Opponent formation only"
-                  : `Switch to ${
-                      showOwnTeam ? opponentAbbr : ownAbbr ?? "own team"
-                    }`
-              }
-              aria-label={
-                chartMode === "formation"
-                  ? `Opponent: ${opponentAbbr}`
-                  : `Switch to ${
-                      showOwnTeam ? opponentAbbr : ownAbbr ?? "own team"
-                    }`
-              }
+              title={`Switch to ${
+                showOwnTeam ? opponentAbbr : ownAbbr ?? "own team"
+              }`}
+              aria-label={`Switch to ${
+                showOwnTeam ? opponentAbbr : ownAbbr ?? "own team"
+              }`}
               onClick={() => {
                 setSelectedTeam(showOwnTeam ? "opponent" : "own");
                 setSelectedPlayerKey(null);
@@ -567,8 +589,14 @@ export default function TeamFormation({
             </>
           )}
         </>
-      ) : slots.length === 0 ? (
-        <p className={styles.formationMissing}>Formation not available.</p>
+      ) : showOwnTeam && ownFormation === undefined ? (
+        <p className={styles.formationMissing}>Loading formation…</p>
+      ) : formationSlots.length === 0 ? (
+        <p className={styles.formationMissing}>
+          {showOwnTeam
+            ? "Import or re-import your save to display your formation."
+            : "Formation not available."}
+        </p>
       ) : (
         <>
           <div
@@ -579,7 +607,7 @@ export default function TeamFormation({
           >
             <div className={styles.formationGrid} />
             <div className={styles.formationField}>
-              {slots.map((slot) => {
+              {formationSlots.map((slot) => {
                 const position = getPosition(slot);
                 const player = bySlot.get(slot.slot_id);
 
@@ -594,7 +622,9 @@ export default function TeamFormation({
                         language={language}
                         player={player}
                         position={position}
-                        loadingNames={loadingNames}
+                        loadingNames={formationLoading}
+                        selected={selectedPlayerKey === String(player.playerId)}
+                        onSelect={handleChartSelect}
                       />
                     ) : (
                       <span
@@ -607,7 +637,7 @@ export default function TeamFormation({
             </div>
           </div>
 
-          {benchPlayers && benchPlayers.length > 0 && (
+          {formationBench.length > 0 && (
             <div
               className={labels.benchSection}
               aria-label="Substitutes and reserves"
@@ -640,9 +670,9 @@ export default function TeamFormation({
   `,
                   }}
                 >
-                  {benchPlayers.map((player, index) => (
+                  {formationBench.map((player, index) => (
                     <div
-                      key={player.playerId}
+                      key={index}
                       className={labels.benchSlot}
                       style={{
                         gridColumn:
@@ -658,23 +688,31 @@ export default function TeamFormation({
                             : 3 + 2 * Math.floor((index - substituteCount) / 7),
                       }}
                     >
-                      <PlayerMarker
-                        language={language}
-                        player={player}
-                        position={
-                          player.positionId != null
-                            ? BENCH_POSITIONS[player.positionId]
-                            : undefined
-                        }
-                        loadingNames={loadingNames}
-                      />
+                      {player && (
+                        <PlayerMarker
+                          language={language}
+                          player={player}
+                          position={
+                            player.positionId != null
+                              ? BENCH_POSITIONS[player.positionId]
+                              : undefined
+                          }
+                          loadingNames={formationLoading}
+                          selected={
+                            selectedPlayerKey === String(player.playerId)
+                          }
+                          onSelect={handleChartSelect}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>
               </div>
             </div>
           )}
-          <div className={styles.formationName}>{getFormationName(slots)}</div>
+          <div className={styles.formationName}>
+            {getFormationName(formationSlots)}
+          </div>
         </>
       )}
     </section>
