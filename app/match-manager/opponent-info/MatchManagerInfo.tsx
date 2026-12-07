@@ -57,6 +57,7 @@ type Props = {
   formationSlots: TeamFormationSlot[];
   typeProfiles?: TeamPlayerTypeProfile[];
   typeProfileError?: string;
+  actionLearningById: Record<number, number | null>;
 };
 
 type TacticBarProps = {
@@ -151,6 +152,7 @@ export default function MatchManagerInfo({
   formationSlots,
   typeProfiles = [],
   typeProfileError = "",
+  actionLearningById,
 }: Props) {
   const teamImageId = String(team.team_id).padStart(4, "0");
 
@@ -196,14 +198,15 @@ export default function MatchManagerInfo({
 
           <div className={styles.teamDetails}>
             <div className={styles.leagueRow}>
-              Rank:
+              <strong>Rank:</strong>
               <strong>{team.strength_lvl}</strong>
+
               <Image
                 src="/star.gif"
                 alt="Star"
                 title={`Strength Level ${team.strength_lvl}`}
-                width={20}
-                height={20}
+                width={32}
+                height={32}
                 unoptimized
                 className={styles.leagueIcon}
               />
@@ -372,6 +375,7 @@ export default function MatchManagerInfo({
             />
           </ImportedTeamSkillBoost>
           <ImportedTeamPlayers
+            actionLearningById={actionLearningById}
             language={language}
             title={title}
             abbr={abbr}

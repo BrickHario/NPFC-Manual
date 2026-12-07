@@ -133,7 +133,6 @@ function StatRow({
 
 export default function TeamStats({
   players,
-  isOwnTeam,
   loading,
   imported,
 }: {
@@ -147,8 +146,7 @@ export default function TeamStats({
   const filtered = players.filter(
     (player) =>
       (position === "all" || player.positionId === Number(position)) &&
-      (isOwnTeam ||
-        squad === "all" ||
+      (squad === "all" ||
         (squad === "lineup"
           ? player.selection === "lineup"
           : player.selection !== "lineup")),
@@ -174,21 +172,19 @@ export default function TeamStats({
             </button>
           ))}
         </div>
-        {!isOwnTeam && (
-          <div className={styles.switch} role="group" aria-label="Squad filter">
-            {SQUADS.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                aria-pressed={squad === item.id}
-                className={squad === item.id ? styles.active : ""}
-                onClick={() => setSquad(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className={styles.switch} role="group" aria-label="Squad filter">
+          {SQUADS.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-pressed={squad === item.id}
+              className={squad === item.id ? styles.active : ""}
+              onClick={() => setSquad(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
       {!imported ? (
         <p className={styles.message}>
@@ -212,33 +208,35 @@ export default function TeamStats({
               />
             ))}
           </section>
-          {isOwnTeam && position !== "all" && (
-            <section
-              className={styles.category}
-              aria-label="Position Experience"
-            >
-              <h3>Position Experience Ø</h3>
-              <StatRow
-                name={POSITION_EXPERIENCE[Number(position)].name}
-                icon={POSITION_EXPERIENCE[Number(position)].icon}
-                values={filtered.map(
-                  (player) => player.positionScores[Number(position)],
-                )}
-              />
-            </section>
-          )}
-          {isOwnTeam && (
-            <section className={styles.category} aria-label="Action Skills">
-              <h3>Action Skills Ø</h3>
-              {ACTIONS.map((name, index) => (
+          <section className={styles.category} aria-label="Position Experience">
+            <h3>Position Experience Ø</h3>
+            {POSITION_EXPERIENCE.map((entry, index) => {
+              if (position !== "all" && Number(position) !== index) {
+                return null;
+              }
+
+              return (
                 <StatRow
-                  key={name}
-                  name={name}
-                  values={filtered.map((player) => player.actionScores[index])}
+                  key={entry.name}
+                  name={entry.name}
+                  icon={entry.icon}
+                  values={filtered
+                    .filter((player) => player.positionId === index)
+                    .map((player) => player.positionScores[index])}
                 />
-              ))}
-            </section>
-          )}
+              );
+            })}
+          </section>
+          <section className={styles.category} aria-label="Action Skills">
+            <h3>Action Skills Ø</h3>
+            {ACTIONS.map((name, index) => (
+              <StatRow
+                key={name}
+                name={name}
+                values={filtered.map((player) => player.actionScores[index])}
+              />
+            ))}
+          </section>
           <section className={styles.category} aria-label="Movement">
             <h3>Movement Ø</h3>
             <StatRow
