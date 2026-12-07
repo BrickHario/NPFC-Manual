@@ -87,6 +87,7 @@ type Props = {
   title?: string;
   titleAction?: ReactNode;
   emptyMessage?: string;
+  positionOrder?: "home" | "away";
 };
 
 const MATCH_ACTION_CATEGORY_IDS: Readonly<Record<number, number>> = {
@@ -368,7 +369,16 @@ export default function PlayersOnTeam({
   title = "Assigned Players",
   titleAction,
   emptyMessage = "No assigned players",
+  positionOrder,
 }: Props) {
+  const positionRank = (positionId: number) => {
+    if (!Number.isInteger(positionId) || positionId < 0 || positionId > 3) {
+      return 4;
+    }
+
+    return positionOrder === "home" ? 3 - positionId : positionId;
+  };
+
   const sortedPlayers = players
     .map((player) => {
       const skills = Array.isArray(player.Player_Skills)
@@ -444,6 +454,10 @@ export default function PlayersOnTeam({
     })
     .sort(
       (a, b) =>
+        (positionOrder
+          ? positionRank(a.player.id_position) -
+            positionRank(b.player.id_position)
+          : 0) ||
         Number(isUnavailable(a.player.availability)) -
           Number(isUnavailable(b.player.availability)) ||
         b.baseOverall - a.baseOverall ||

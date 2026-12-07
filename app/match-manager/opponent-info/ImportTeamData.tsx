@@ -1233,7 +1233,7 @@ export function ImportedTeamPlayers({
   teamId: number;
   playerPreference: number;
 }) {
-  const { team, loaded, opponentMetadata: current } = useTeamImport();
+  const { team, loaded, ownHome, opponentMetadata: current } = useTeamImport();
 
   const roster = team?.opponents[teamId];
 
@@ -1307,6 +1307,7 @@ export function ImportedTeamPlayers({
         titleAction={<TrainingPlannerButton team={team} />}
         players={ownPlayers}
         teamBonuses={[]}
+        positionOrder={ownHome ? "home" : "away"}
         imported
       />
 
@@ -1326,6 +1327,7 @@ export function ImportedTeamPlayers({
             title={title}
             players={opponents}
             teamBonuses={[]}
+            positionOrder={ownHome ? "away" : "home"}
             savedLevels
             emptyMessage="No players in saved roster"
           />
