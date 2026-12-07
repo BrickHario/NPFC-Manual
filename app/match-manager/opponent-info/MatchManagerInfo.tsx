@@ -66,15 +66,6 @@ type TacticBarProps = {
   rightLabel: string;
 };
 
-const LEAGUES = [
-  { id: 0, name: "Beginner League", icon: "/beginner.png" },
-  { id: 1, name: "Advanced League", icon: "/advanced.png" },
-  { id: 2, name: "Pro League 2", icon: "/2-liga.png" },
-  { id: 3, name: "Pro League 1", icon: "/1-liga.png" },
-  { id: 4, name: "Europe", icon: "/mondial-icon.png" },
-  { id: 5, name: "International", icon: "/mondial-icon.png" },
-];
-
 const CROWD_LEVELS = [1, 1, 2, 3, 4, 5, 6, 7, 7] as const;
 
 const CROWD_PRESSURE_FACTORS = [0, 1, 1, 1, 2, 2, 3, 3] as const;
@@ -98,16 +89,6 @@ const KITS = [
   { folder: "home", name: "Home" },
   { folder: "away", name: "Away" },
 ];
-
-function getInitialLeague(teamId: number): number {
-  if (teamId < 5) return 0;
-  if (teamId < 11) return 1;
-  if (teamId < 19) return 2;
-  if (teamId < 31) return 3;
-  if (teamId < 37) return 4;
-  if (teamId === 44) return 4;
-  return 5;
-}
 
 function GradeIcon({ value }: { value: number | null }) {
   const grade = value !== null ? GRADES[value] : undefined;
@@ -173,8 +154,6 @@ export default function MatchManagerInfo({
 }: Props) {
   const teamImageId = String(team.team_id).padStart(4, "0");
 
-  const league = LEAGUES[getInitialLeague(team.team_id)];
-
   const squadSize = getSquadSize(team);
   const targetSquadBudget = SQUAD_BUDGETS[team.strength_lvl];
 
@@ -217,14 +196,14 @@ export default function MatchManagerInfo({
 
           <div className={styles.teamDetails}>
             <div className={styles.leagueRow}>
-              <strong>Rank:</strong>
-
+              Rank:
+              <strong>{team.strength_lvl}</strong>
               <Image
-                src={league.icon}
-                alt={league.name}
-                title={league.name}
-                width={32}
-                height={32}
+                src="/star.gif"
+                alt="Star"
+                title={`Strength Level ${team.strength_lvl}`}
+                width={20}
+                height={20}
                 unoptimized
                 className={styles.leagueIcon}
               />

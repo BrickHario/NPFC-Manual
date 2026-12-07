@@ -91,11 +91,11 @@
 }
 
 .leagueIcon {
-  width: 32px;
-  height: 32px;
+  width: 17px;
+  height: 17px;
+  transform: translate(-7px, -1px);
   object-fit: contain;
   image-rendering: pixelated;
-  filter: drop-shadow(rgba(0, 0, 0, 0.452) 0px 0px 4px);
 }
 
 .kits {
