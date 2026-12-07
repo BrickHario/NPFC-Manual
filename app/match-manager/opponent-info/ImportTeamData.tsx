@@ -1226,12 +1226,14 @@ export function ImportedTeamPlayers({
   abbr,
   teamId,
   playerPreference,
+  actionLearningById,
 }: {
   language?: Language;
   title: string;
   abbr: string;
   teamId: number;
   playerPreference: number;
+  actionLearningById: Record<number, number | null>;
 }) {
   const { team, loaded, ownHome, opponentMetadata: current } = useTeamImport();
 
@@ -1241,6 +1243,7 @@ export function ImportedTeamPlayers({
 
   const ownPlayers: AssignedPlayer[] = team.players.map((player) => ({
     id_player: player.id,
+    action_learning: actionLearningById[player.id] ?? null,
     match_actions: player.matchActions,
     name: player.name,
     id_position: getOwnPositionId(player.position) ?? -1,
@@ -1271,6 +1274,7 @@ export function ImportedTeamPlayers({
 
   const opponents: AssignedPlayer[] = (roster ?? []).map((player) => ({
     id_player: player.id,
+    action_learning: actionLearningById[player.id] ?? null,
     match_actions: lookup.get(player.id)?.match_actions,
     name: lookup.get(player.id)?.name ?? `Player #${player.id}`,
     id_position: lookup.get(player.id)?.id_position ?? -1,

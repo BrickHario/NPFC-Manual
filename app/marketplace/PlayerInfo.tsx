@@ -295,7 +295,7 @@ export default async function PlayerInfo({
                       teamId={teamId}
                       imageUrl={imageUrl}
                       name={player.name}
-                      topText={getOverall(skills)}
+                      topText={getOverall(skills, player.action_learning)}
                       bottomText={player.name}
                       position={position}
                       isAlien={!player.price}
@@ -502,11 +502,7 @@ export default async function PlayerInfo({
                 </div>
 
                 <div
-                  className={`${styles.additionalGrades}${
-                    matchActionButtons.length
-                      ? ` ${styles.withMatchActions}`
-                      : ""
-                  }`}
+                  className={`${styles.additionalGrades} ${styles.withMatchActions}`}
                 >
                   <div className={styles.gradeColumn}>
                     {additionalGrades.map(({ label, value }) => {
@@ -540,15 +536,16 @@ export default async function PlayerInfo({
                       );
                     })}
                   </div>
-                  {matchActionButtons.length > 0 && (
-                    <div
-                      className={styles.matchActionButtons}
-                      aria-label="Enemy Match Actions"
-                    >
-                      <span className={styles.matchActionTitle}>
-                        Enemy Match Actions
-                      </span>
-                      {matchActionButtons.map((action) => (
+                  <div
+                    className={styles.matchActionButtons}
+                    aria-label="Enemy Match Actions"
+                  >
+                    <span className={styles.matchActionTitle}>
+                      Enemy Match Actions
+                    </span>
+
+                    {matchActionButtons.length > 0 ? (
+                      matchActionButtons.map((action) => (
                         <Link
                           key={action.id}
                           href={action.href}
@@ -558,9 +555,13 @@ export default async function PlayerInfo({
                         >
                           {action.text}
                         </Link>
-                      ))}
-                    </div>
-                  )}
+                      ))
+                    ) : (
+                      <span style={{ fontSize: "0.85rem", opacity: 0.7 }}>
+                        No Match Actions
+                      </span>
+                    )}
+                  </div>
                 </div>
               </section>
 

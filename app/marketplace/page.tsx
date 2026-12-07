@@ -246,7 +246,7 @@ async function Players({ filters }: { filters: MarketplaceParams }) {
       ? p.Player_Skills[0]
       : p.Player_Skills;
 
-    const overall = skills ? Number(getOverall(skills)) : 0;
+    const overall = skills ? Number(getOverall(skills, p.action_learning)) : 0;
     const recovery = skills
       ? calculateWeeklyRecovery(
           Array.from({ length: 10 }, (_, index) => {

@@ -98,10 +98,10 @@ function getTeamStrength(team: TeamStrengthData): number {
   }, 0);
 
   return (
-    17.1 * (strength / 8) +
-    weightedBoosts +
-    1.3 * (actions / 25) +
-    10 * (familiarity / 5)
+    25.0 * (strength / 8) +
+    weightedBoosts * 0.905 +
+    1.3 * (actions / 25) * 0.905 +
+    10 * (familiarity / 5) * 0.905
   );
 }
 

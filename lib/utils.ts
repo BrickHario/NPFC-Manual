@@ -55,41 +55,31 @@ export function calculateAttributes(
 }
 
 
-export function getOverall(skills: Record<string, number>): number {
-  const total = Array.from({ length: 10 }, (_, i) => {
+export function getOverall(
+  skills: Record<string, number>,
+  actionLearning?: number | null,
+): number {
+  const clampGrade = (value: number) =>
+    Number.isFinite(value) ? Math.max(0, Math.min(5, value)) : 0;
+
+  const values = Array.from({ length: 10 }, (_, i) => {
     const key = `skill_${String(i + 1).padStart(2, "0")}`;
-    return Math.max(0, Math.min(5, Number(skills[key] ?? 0)));
-  }).reduce((sum, value) => sum + value, 0);
+    return clampGrade(Number(skills[key] ?? 0));
+  });
 
-  // Bisherige Berechnung
-  let old: number;
-
-  if (total <= 1) {
-    old = total;
-  } else if (total <= 45) {
-    old = Math.round(1 + (total - 1) * 98 / 44);
-  } else {
-    old = Math.round(99 + (total - 45) / 5);
+  if (actionLearning != null && Number.isFinite(actionLearning)) {
+    values.push(clampGrade(actionLearning));
   }
 
-  // Neue Verteilung (1 bis 99)
-  old = Math.max(1, Math.min(99, old));
+  const total = values.reduce((sum, value) => sum + value, 0);
 
-  if (old <= 30) return old;
-
-  if (old <= 54)
-    return Math.round(30 + (old - 30) * 30 / 24);
-
-  if (old <= 81)
-    return Math.round(60 + (old - 54) * 30 / 27);
-
-  return Math.round(90 + (old - 81) * 9 / 18);
+  return Math.round(1 + (total / (values.length * 5)) * 98);
 }
 
 export function getTier(overall: number) {
   if (overall <= 27) return "bronze";
-  if (overall <= 49) return "silber";
-  if (overall <= 81) return "gold";
+  if (overall <= 45) return "silber";
+  if (overall <= 70) return "gold";
   return "ultra";
 }
 

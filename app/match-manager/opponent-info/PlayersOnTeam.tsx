@@ -65,6 +65,7 @@ export type PlayerExperience = {
 export type AssignedPlayer = {
   id_player: number;
   match_actions?: number[] | null;
+  action_learning?: number | null;
   shirtNumber?: number | null;
   fatigue?: number | null;
   typeIndex?: number | null;
@@ -410,6 +411,7 @@ export default function PlayersOnTeam({
                       ),
                     ]),
                   ),
+                  player.action_learning,
                 ),
               )
             : 0;
@@ -428,7 +430,10 @@ export default function PlayersOnTeam({
           (value) => Number.isInteger(value) && value >= 0 && value <= 5,
         );
 
-      const baseOverall = valid && skills ? Number(getOverall(skills)) : 0;
+      const baseOverall =
+        valid && skills
+          ? Number(getOverall(skills, player.action_learning))
+          : 0;
 
       const position = POSITIONS[player.id_position];
 

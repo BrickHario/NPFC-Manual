@@ -111,7 +111,7 @@ async function getAssignedPlayers(teamId: number): Promise<AssignedPlayer[]> {
   const { data, error } = await supabase
     .from("Player")
     .select(
-      "id_player, name, id_position, price, team_id, match_actions, Player_Skills(*)",
+      "id_player, name, id_position, price, team_id, match_actions, action_learning, Player_Skills(*)",
     )
     .eq("team_id", teamId)
     .order("id_player");
@@ -127,7 +127,7 @@ async function getCandidatePlayers(): Promise<AssignedPlayer[]> {
   const { data, error } = await supabase
     .from("Player")
     .select(
-      "id_player, name, id_position, price, team_id, match_actions, Player_Skills(*)",
+      "id_player, name, id_position, price, team_id, match_actions, action_learning, Player_Skills(*)",
     )
     .is("team_id", null)
     .gte("id_player", 0)
@@ -165,6 +165,35 @@ async function getTeamTypeProfiles(teamId: number): Promise<{
   };
 }
 
+async function getActionLearningById(): Promise<Record<number, number | null>> {
+  const supabase = await createClient();
+
+  const results = await Promise.all([
+    supabase
+      .from("Player")
+      .select("id_player, action_learning")
+      .gte("id_player", 0)
+      .lte("id_player", 791),
+    supabase
+      .from("Player")
+      .select("id_player, action_learning")
+      .gte("id_player", 792)
+      .lte("id_player", 1015),
+  ]);
+
+  for (const result of results) {
+    if (result.error) throw new Error(result.error.message);
+  }
+
+  return Object.fromEntries(
+    results.flatMap((result) =>
+      (result.data ?? []).map(
+        (player) => [player.id_player, player.action_learning] as const,
+      ),
+    ),
+  );
+}
+
 async function OpponentInfoData({ searchParams }: PageProps) {
   const teamId = getTeamId((await searchParams).team_id);
 
@@ -187,11 +216,13 @@ async function OpponentInfoData({ searchParams }: PageProps) {
     );
   }
 
-  const [assignedPlayers, candidates, typeProfiles] = await Promise.all([
-    getAssignedPlayers(teamId),
-    getCandidatePlayers(),
-    getTeamTypeProfiles(teamId),
-  ]);
+  const [assignedPlayers, candidates, typeProfiles, actionLearningById] =
+    await Promise.all([
+      getAssignedPlayers(teamId),
+      getCandidatePlayers(),
+      getTeamTypeProfiles(teamId),
+      getActionLearningById(),
+    ]);
 
   const possiblePlayers = getPossiblePlayers(team, candidates, assignedPlayers);
 
@@ -211,6 +242,7 @@ async function OpponentInfoData({ searchParams }: PageProps) {
       formationSlots={formationSlots}
       typeProfiles={typeProfiles.profiles}
       typeProfileError={typeProfiles.error}
+      actionLearningById={actionLearningById}
     />
   );
 }
