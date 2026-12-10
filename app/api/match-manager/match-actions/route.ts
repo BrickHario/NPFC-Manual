@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,11 +25,14 @@ export async function POST(request: Request) {
 
   if (ids.length === 0) return NextResponse.json({ players: [] });
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("Player")
     .select("id_player, match_actions")
-    .in("id_player", [...new Set(ids)]);
+    .in(
+      "id_player",
+      [...new Set<number>(ids)].sort((a, b) => a - b),
+    );
 
   if (error) {
     return NextResponse.json(

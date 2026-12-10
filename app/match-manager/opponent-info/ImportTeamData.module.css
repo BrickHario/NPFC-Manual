@@ -165,8 +165,17 @@
 }
 
 @media (max-width: 600px) {
+  .actions {
+    align-items: flex-end;
+  }
+
   .instructions {
     font-size: 11px;
+    margin-top: 50px;
+  }
+
+  .message {
+    margin-top: 50px;
   }
 
   .importButton {

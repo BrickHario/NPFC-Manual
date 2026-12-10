@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import PlayerImages from "./PlayerImages";
 import PotentialChart from "./PotentialChart";
 import {
@@ -103,7 +103,7 @@ export default async function PlayerInfo({
   backHref,
   matchActionLookup = new Map<number, MatchActionLabel>(),
 }: PlayerInfoProps) {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: player, error } = await supabase
     .from("Player")

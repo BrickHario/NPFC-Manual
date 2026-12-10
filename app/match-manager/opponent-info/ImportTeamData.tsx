@@ -69,6 +69,7 @@ type TeamImportContextValue = {
   ownHome: boolean;
   toggleHome: () => void;
   opponentMetadata: OpponentMetadata | null;
+  importData: ImportData | null;
   setTeam: (team: ImportedTeam) => void;
   removeTeam: () => void;
 };
@@ -103,6 +104,7 @@ export function TeamImportProvider({
       ? storedTeam
       : null;
   const opponentMetadata = useOpponentMetadata(team, teamId);
+  const importData = useImportData(!!team, teamId);
 
   useEffect(() => {
     function restoreTeam() {
@@ -146,6 +148,7 @@ export function TeamImportProvider({
         setTeam,
         removeTeam,
         opponentMetadata,
+        importData,
       }}
     >
       {children}
@@ -207,7 +210,7 @@ export function ImportTeamHeader({
     setBusy(true);
 
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 300));
+      await new Promise<void>((resolve) => setTimeout(resolve, 200));
       removeTeam();
     } catch {
       setError("Unable to remove imported data");
@@ -470,6 +473,60 @@ export function ImportedTeamSkillBoost({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+type ImportData = {
+  typeProfiles: TeamPlayerTypeProfile[];
+  typeProfileError: string;
+  actionLearningById: Record<number, number | null>;
+  actionLearningError: string;
+};
+
+const EMPTY_TYPE_PROFILES: TeamPlayerTypeProfile[] = [];
+
+function useImportData(enabled: boolean, teamId: number) {
+  const [result, setResult] = useState<{
+    teamId: number;
+    data: ImportData;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const response = await fetch(
+          `/api/match-manager/import-data?team_id=${teamId}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
+        );
+        if (!response.ok) throw new Error("Unable to load imported team data");
+        const data: ImportData = await response.json();
+        if (!controller.signal.aborted) setResult({ teamId, data });
+      } catch {
+        if (!controller.signal.aborted) {
+          setResult({
+            teamId,
+            data: {
+              typeProfiles: [],
+              typeProfileError: "Unable to load TeamPlayerTypes",
+              actionLearningById: {},
+              actionLearningError: "Unable to load Action Learning",
+            },
+          });
+        }
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [enabled, teamId]);
+
+  return enabled && result?.teamId === teamId ? result.data : null;
+}
+
 type OpponentMetadata = {
   key: string;
   players: AssignedPlayer[];
@@ -560,7 +617,7 @@ function useOpponentMetadata(team: ImportedTeam | null, teamId: number) {
 
         const missingIds = ids.filter((id) => {
           const player = players.find((entry) => entry.id_player === id);
-          return !player || player.match_actions === undefined;
+          return !!player && player.match_actions === undefined;
         });
 
         if (missingIds.length > 0) {
@@ -914,8 +971,6 @@ export function ImportedTeamFormation({
   stadiumId,
   teamId,
   playerPreference,
-  typeProfiles = [],
-  typeProfileError = "",
   experienceGrades,
 }: {
   language?: Language;
@@ -924,11 +979,11 @@ export function ImportedTeamFormation({
   stadiumId: number | null;
   teamId: number;
   playerPreference: number;
-  typeProfiles?: TeamPlayerTypeProfile[];
-  typeProfileError?: string;
   experienceGrades?: TeamExperienceGrades;
 }) {
-  const { team, opponentMetadata, ownHome } = useTeamImport();
+  const { team, opponentMetadata, ownHome, importData } = useTeamImport();
+  const typeProfiles = importData?.typeProfiles ?? EMPTY_TYPE_PROFILES;
+  const typeProfileError = importData?.typeProfileError ?? "";
   const lineup = team?.opponentLineups[teamId];
   const opponentRoster = team?.opponents[teamId] ?? [];
   const roster = new Map(opponentRoster.map((player) => [player.id, player]));
@@ -1176,6 +1231,8 @@ export function ImportedTeamFormation({
       ownAbbr={team?.abbreviation}
       loadingNames={!!lineup && !opponentMetadata}
       typeProfileError={typeProfileError}
+      loadingProfiles={!!team && !importData}
+      ownFormation={team ? team.ownFormation ?? null : undefined}
     />
   );
 }
@@ -1232,21 +1289,39 @@ export function ImportedTeamPlayers({
   abbr,
   teamId,
   playerPreference,
-  actionLearningById,
 }: {
   language?: Language;
   title: string;
   abbr: string;
   teamId: number;
   playerPreference: number;
-  actionLearningById: Record<number, number | null>;
 }) {
-  const { team, loaded, ownHome, opponentMetadata: current } = useTeamImport();
+  const {
+    team,
+    loaded,
+    ownHome,
+    opponentMetadata: current,
+    importData,
+  } = useTeamImport();
 
   const roster = team?.opponents[teamId];
 
   if (!loaded || !team) return null;
 
+  if (!importData) {
+    return (
+      <>
+        <ImportedTeamMatchup
+          abbr={abbr}
+          teamId={teamId}
+          playerPreference={playerPreference}
+        />
+        <LoadingSmall />
+      </>
+    );
+  }
+
+  const { actionLearningById, actionLearningError } = importData;
   const ownPlayers: AssignedPlayer[] = team.players.map((player) => ({
     id_player: player.id,
     action_learning: actionLearningById[player.id] ?? null,
@@ -1306,6 +1381,8 @@ export function ImportedTeamPlayers({
         teamId={teamId}
         playerPreference={playerPreference}
       />
+
+      {actionLearningError && <p role="alert">{actionLearningError}</p>}
 
       {team.players.some((player) => !Array.isArray(player.matchActions)) && (
         <p role="status">Re-import save to display your Match Actions.</p>

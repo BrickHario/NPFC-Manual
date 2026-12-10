@@ -621,15 +621,8 @@ export function saveImportedTeam(team: ImportedTeam) {
 
 export function removeImportedTeam() {
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem("npfc-imported-team-v1");
-  localStorage.removeItem("npfc-imported-team-v2");
-  localStorage.removeItem("npfc-imported-team-v3");
-  localStorage.removeItem("npfc-imported-team-v4");
-  localStorage.removeItem("npfc-imported-team-v5");
-  localStorage.removeItem("npfc-imported-team-v6");
-  localStorage.removeItem("npfc-imported-team-v7");
-  localStorage.removeItem("npfc-imported-team-v8");
-  localStorage.removeItem("npfc-imported-team-v9");
-  localStorage.removeItem("npfc-imported-team-v10");
-  localStorage.removeItem("npfc-imported-team-v11");
+
+  for (let version = 1; version <= 11; version++) {
+    localStorage.removeItem(`npfc-imported-team-v${version}`);
+  }
 }

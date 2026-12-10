@@ -1,18 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
-import TeamStats from "./TeamStats";
 import type { TeamStatsPlayer } from "./team-stats";
 import {
   getAvailabilityLabel,
   isUnavailable,
   type PlayerAvailability,
 } from "./player-availability";
-import TypesChart from "@/app/training-planner/TypesChart";
-import MovementChart from "@/app/training-planner/MovementChart";
 import type { PlannerFormation } from "@/app/training-planner/formation-save";
-import { readImportedTeam } from "./team-save-parser";
 import { playerTypeRows } from "@/app/training-planner/player-type-data";
 import { calculatePlayerPosition } from "@/app/training-planner/player-type-calculation";
 import chartStyles from "@/app/training-planner/TypesChart.module.css";
@@ -26,6 +23,12 @@ import {
 import styles from "./match-manager-info.module.css";
 import labels from "./FormationPlayers.module.css";
 import forecastStyles from "./MatchForecast.module.css";
+
+const TeamStats = dynamic(() => import("./TeamStats"));
+const TypesChart = dynamic(() => import("@/app/training-planner/TypesChart"));
+const MovementChart = dynamic(
+  () => import("@/app/training-planner/MovementChart"),
+);
 
 export type FormationPlayer = {
   slotId: number;
@@ -50,6 +53,8 @@ type Props = {
   ownAbbr?: string;
   loadingNames?: boolean;
   typeProfileError?: string;
+  loadingProfiles?: boolean;
+  ownFormation?: PlannerFormation | null;
   opponentStats?: TeamStatsPlayer[];
   ownStats?: TeamStatsPlayer[];
 };
@@ -286,6 +291,8 @@ export default function TeamFormation({
   ownAbbr,
   loadingNames = false,
   typeProfileError = "",
+  loadingProfiles = false,
+  ownFormation,
   opponentStats = [],
   ownStats = [],
 }: Props) {
@@ -302,18 +309,7 @@ export default function TeamFormation({
   const hasImportedTeam = ownPlayers !== undefined;
   const chartMode = hasImportedTeam ? requestedChartMode : "formation";
   const showOwnTeam = hasImportedTeam && selectedTeam === "own";
-  const chartLoading = !showOwnTeam && loadingNames;
-  const [ownFormation, setOwnFormation] = useState<
-    PlannerFormation | null | undefined
-  >(undefined);
-
-  useEffect(() => {
-    setOwnFormation(
-      ownPlayers === undefined
-        ? undefined
-        : readImportedTeam()?.ownFormation ?? null,
-    );
-  }, [ownPlayers]);
+  const chartLoading = !showOwnTeam && (loadingNames || loadingProfiles);
 
   const currentPlayers = useMemo(
     () =>

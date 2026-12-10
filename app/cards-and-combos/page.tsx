@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { LoadingBig } from "../Loading";
 import LanguageSwitcher from "../LanguageSwitcher";
 import ComboFinder from "./ComboFinder";
@@ -70,7 +70,7 @@ async function TrainingData({ searchParams }: PageProps) {
 
   const nameColumn = LANGUAGE_COLUMNS[language] ?? "english_name";
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const [cardsResult, cardNamesResult, combosResult, comboNamesResult] =
     await Promise.all([

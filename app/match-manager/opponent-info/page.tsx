@@ -2,14 +2,17 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import LanguageSwitcher from "../../LanguageSwitcher";
 import { LoadingBig } from "../../Loading";
 import MatchManagerInfo from "./MatchManagerInfo";
-import type { TeamPlayerTypeProfile } from "./ImportTeamData";
 import { decodeFormation } from "./team-formation";
 import type { AssignedPlayer } from "./PlayersOnTeam";
-import { getPossiblePlayers } from "./possible-players";
+import {
+  getPossiblePlayers,
+  getSquadSize,
+  SQUAD_BUDGETS,
+} from "./possible-players";
 import Image from "next/image";
 import styles from "./match-manager-info.module.css";
 
@@ -51,7 +54,7 @@ const getOpponentInfo = cache(async (teamId: number) => {
       : "en";
   const columns = LANGUAGE_COLUMNS[language];
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const [nameResult, abbrResult, teamResult] = await Promise.all([
     supabase
@@ -106,7 +109,7 @@ export async function generateMetadata({
 }
 
 async function getAssignedPlayers(teamId: number): Promise<AssignedPlayer[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("Player")
@@ -122,7 +125,7 @@ async function getAssignedPlayers(teamId: number): Promise<AssignedPlayer[]> {
 }
 
 async function getCandidatePlayers(): Promise<AssignedPlayer[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("Player")
@@ -141,64 +144,11 @@ async function getCandidatePlayers(): Promise<AssignedPlayer[]> {
   return data ?? [];
 }
 
-async function getTeamTypeProfiles(teamId: number): Promise<{
-  profiles: TeamPlayerTypeProfile[];
-  error: string;
-}> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("TeamPlayerTypes")
-    .select(
-      "team_id,slot_id,extra_01,extra_02,pot_01,pot_02,pot_03,pot_04,pot_05,pot_06,pot_07,pot_08,pot_09,pot_10,pot_11,pot_12",
-    )
-    .in(
-      "team_id",
-      teamId === 44
-        ? Array.from({ length: 14 }, (_, index) => 31 + index)
-        : [teamId],
-    )
-    .order("slot_id");
-
-  return {
-    profiles: error ? [] : data ?? [],
-    error: error?.message ?? "",
-  };
-}
-
-async function getActionLearningById(): Promise<Record<number, number | null>> {
-  const supabase = await createClient();
-
-  const results = await Promise.all([
-    supabase
-      .from("Player")
-      .select("id_player, action_learning")
-      .gte("id_player", 0)
-      .lte("id_player", 791),
-    supabase
-      .from("Player")
-      .select("id_player, action_learning")
-      .gte("id_player", 792)
-      .lte("id_player", 1015),
-  ]);
-
-  for (const result of results) {
-    if (result.error) throw new Error(result.error.message);
-  }
-
-  return Object.fromEntries(
-    results.flatMap((result) =>
-      (result.data ?? []).map(
-        (player) => [player.id_player, player.action_learning] as const,
-      ),
-    ),
-  );
-}
-
 async function OpponentInfoData({ searchParams }: PageProps) {
   const teamId = getTeamId((await searchParams).team_id);
 
-  const { title, abbr, englishTeamName, team, language } =
-    await getOpponentInfo(teamId);
+  const [{ title, abbr, englishTeamName, team, language }, assignedPlayers] =
+    await Promise.all([getOpponentInfo(teamId), getAssignedPlayers(teamId)]);
 
   if (!team) {
     return (
@@ -216,15 +166,13 @@ async function OpponentInfoData({ searchParams }: PageProps) {
     );
   }
 
-  const [assignedPlayers, candidates, typeProfiles, actionLearningById] =
-    await Promise.all([
-      getAssignedPlayers(teamId),
-      getCandidatePlayers(),
-      getTeamTypeProfiles(teamId),
-      getActionLearningById(),
-    ]);
-
-  const possiblePlayers = getPossiblePlayers(team, candidates, assignedPlayers);
+  const possiblePlayers: Promise<AssignedPlayer[]> =
+    assignedPlayers.length < getSquadSize(team) &&
+    SQUAD_BUDGETS[team.strength_lvl] !== undefined
+      ? getCandidatePlayers().then((candidates) =>
+          getPossiblePlayers(team, candidates, assignedPlayers),
+        )
+      : Promise.resolve([]);
 
   const formationSlots = /^[0-9a-f]{32}$/i.test(team.formation)
     ? decodeFormation(team.formation)
@@ -240,9 +188,6 @@ async function OpponentInfoData({ searchParams }: PageProps) {
       assignedPlayers={assignedPlayers}
       possiblePlayers={possiblePlayers}
       formationSlots={formationSlots}
-      typeProfiles={typeProfiles.profiles}
-      typeProfileError={typeProfiles.error}
-      actionLearningById={actionLearningById}
     />
   );
 }

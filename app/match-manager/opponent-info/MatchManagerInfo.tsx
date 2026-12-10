@@ -18,9 +18,8 @@ import {
   ImportedTeamPlayers,
   ImportedTeamFormation,
   ImportedMatchStadium,
-  type TeamPlayerTypeProfile,
 } from "./ImportTeamData";
-import { LoadingBig } from "@/app/Loading";
+import { LoadingBig, LoadingSmall } from "@/app/Loading";
 
 type Team = {
   team_id: number;
@@ -53,11 +52,8 @@ type Props = {
   englishTeamName: string;
   team: Team;
   assignedPlayers: AssignedPlayer[];
-  possiblePlayers: AssignedPlayer[];
+  possiblePlayers: Promise<AssignedPlayer[]>;
   formationSlots: TeamFormationSlot[];
-  typeProfiles?: TeamPlayerTypeProfile[];
-  typeProfileError?: string;
-  actionLearningById: Record<number, number | null>;
 };
 
 type TacticBarProps = {
@@ -141,6 +137,26 @@ function TacticBar({ title, value, leftLabel, rightLabel }: TacticBarProps) {
   );
 }
 
+async function PossiblePlayers({
+  language,
+  players,
+  teamBonuses,
+}: {
+  language: Language;
+  players: Promise<AssignedPlayer[]>;
+  teamBonuses: number[];
+}) {
+  return (
+    <PlayersOnTeam
+      language={language}
+      title="Possible Players"
+      emptyMessage="No possible players"
+      players={await players}
+      teamBonuses={teamBonuses}
+    />
+  );
+}
+
 export default function MatchManagerInfo({
   language = "en",
   title,
@@ -150,9 +166,6 @@ export default function MatchManagerInfo({
   assignedPlayers,
   possiblePlayers,
   formationSlots,
-  typeProfiles = [],
-  typeProfileError = "",
-  actionLearningById,
 }: Props) {
   const teamImageId = String(team.team_id).padStart(4, "0");
 
@@ -298,8 +311,6 @@ export default function MatchManagerInfo({
                 team.action_direct_passing,
               ],
             }}
-            typeProfiles={typeProfiles}
-            typeProfileError={typeProfileError}
           />
         </Suspense>
 
@@ -365,16 +376,15 @@ export default function MatchManagerInfo({
               teamBonuses={teamBonuses}
             />
 
-            <PlayersOnTeam
-              language={language}
-              title="Possible Players"
-              emptyMessage="No possible players"
-              players={possiblePlayers}
-              teamBonuses={teamBonuses}
-            />
+            <Suspense fallback={<LoadingSmall />}>
+              <PossiblePlayers
+                language={language}
+                players={possiblePlayers}
+                teamBonuses={teamBonuses}
+              />
+            </Suspense>
           </ImportedTeamSkillBoost>
           <ImportedTeamPlayers
-            actionLearningById={actionLearningById}
             language={language}
             title={title}
             abbr={abbr}

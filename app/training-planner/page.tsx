@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import PlayerTypesClient from "./PlayerTypesClient";
 import PotentialCurvesProvider from "./PotentialCurvesProvider";
 import { calculateTrainingFatigue } from "./training-types";
@@ -172,7 +172,7 @@ async function PlayerTypesData({
 }) {
   const params = await searchParams;
   const cookieStore = await cookies();
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const initialLanguage = normalizeLanguage(
     cookieStore.get("npfc-language")?.value,

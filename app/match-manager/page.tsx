@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import Image from "next/image";
 import Link from "next/link";
 import LanguageSwitcher from "../LanguageSwitcher";
@@ -113,7 +113,7 @@ async function OpponentTeamsData() {
   const cookieStore = await cookies();
   const language = cookieStore.get("npfc-language")?.value ?? "en";
   const nameColumn = LANGUAGE_COLUMNS[language] ?? "english_name";
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const [teamsResult, teamNamesResult] = await Promise.all([
     supabase.from("Teams").select("*").neq("team_id", 52).order("team_id"),

@@ -1,6 +1,5 @@
-
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 
 type LookupRequest = {
   ids?: unknown;
@@ -8,20 +7,16 @@ type LookupRequest = {
 
 export async function POST(request: Request) {
   try {
-    const body =
-      (await request.json()) as LookupRequest;
+    const body = (await request.json()) as LookupRequest;
 
-    if (
-      !body ||
-      !Array.isArray(body.ids)
-    ) {
+    if (!body || !Array.isArray(body.ids)) {
       return NextResponse.json(
         {
           error: "Invalid player IDs",
         },
         {
           status: 400,
-        }
+        },
       );
     }
 
@@ -35,7 +30,7 @@ export async function POST(request: Request) {
           typeof id === "number" &&
           Number.isSafeInteger(id) &&
           id > 0 &&
-          id !== 1016
+          id !== 1016,
       )
     ) {
       return NextResponse.json(
@@ -44,7 +39,7 @@ export async function POST(request: Request) {
         },
         {
           status: 400,
-        }
+        },
       );
     }
 
@@ -57,11 +52,11 @@ export async function POST(request: Request) {
         },
         {
           status: 400,
-        }
+        },
       );
     }
 
-    const supabase = await createClient();
+    const supabase = createPublicClient();
 
     const { data, error } = await supabase
       .from("Player")
@@ -75,20 +70,15 @@ export async function POST(request: Request) {
         },
         {
           status: 500,
-        }
+        },
       );
     }
 
     const found = new Map(
-      (data ?? []).map((player) => [
-        Number(player.id_player),
-        player,
-      ])
+      (data ?? []).map((player) => [Number(player.id_player), player]),
     );
 
-    const missing = ids.filter(
-      (id) => !found.has(id)
-    );
+    const missing = ids.filter((id) => !found.has(id));
 
     if (missing.length > 0) {
       return NextResponse.json(
@@ -97,42 +87,40 @@ export async function POST(request: Request) {
         },
         {
           status: 422,
-        }
+        },
       );
     }
 
     const potentialIds = [
-  ...new Set(
-    (data ?? [])
-      .map((player) => player.id_potential)
-      .filter((id): id is number => typeof id === "number")
-  ),
-];
+      ...new Set(
+        (data ?? [])
+          .map((player) => player.id_potential)
+          .filter((id): id is number => typeof id === "number"),
+      ),
+    ];
 
-const { data: curves, error: curvesError } = potentialIds.length
-  ? await supabase
-      .from("Potential_Curves")
-      .select("*")
-      .in("id_potential", potentialIds)
-  : { data: [], error: null };
+    const { data: curves, error: curvesError } = potentialIds.length
+      ? await supabase
+          .from("Potential_Curves")
+          .select("*")
+          .in("id_potential", potentialIds)
+      : { data: [], error: null };
 
-if (curvesError) {
-  return NextResponse.json(
-    { error: "Unable to load potential curves" },
-    { status: 500 }
-  );
-}
+    if (curvesError) {
+      return NextResponse.json(
+        { error: "Unable to load potential curves" },
+        { status: 500 },
+      );
+    }
 
-const curveMap = new Map(
-  (curves ?? []).map((curve) => [
-    curve.id_potential,
-    Array.from({ length: 33 }, (_, index) =>
-      Number(
-        curve[`point_${String(index).padStart(2, "0")}`]
-      )
-    ),
-  ])
-);
+    const curveMap = new Map(
+      (curves ?? []).map((curve) => [
+        curve.id_potential,
+        Array.from({ length: 33 }, (_, index) =>
+          Number(curve[`point_${String(index).padStart(2, "0")}`]),
+        ),
+      ]),
+    );
 
     const players = ids.map((id) => {
       const player = found.get(id)!;
@@ -140,8 +128,7 @@ const curveMap = new Map(
       return {
         id,
         name: player.name,
-        potentialCurve:
-  curveMap.get(player.id_potential) ?? null,
+        potentialCurve: curveMap.get(player.id_potential) ?? null,
         imageUrl: `/player-images/${String(id).padStart(4, "0")}.png`,
       };
     });
@@ -156,7 +143,7 @@ const curveMap = new Map(
       },
       {
         status: 500,
-      }
+      },
     );
   }
 }

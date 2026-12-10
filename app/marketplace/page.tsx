@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import PlayerImages from "./PlayerImages";
 import {
   getPosition,
@@ -141,7 +141,7 @@ function getCurveNumber(data: unknown): string | null {
 }
 
 async function Players({ filters }: { filters: MarketplaceParams }) {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { id, page } = filters;
   const selectedTiers = toArray(filters.tier);
   const includeMondial = selectedTiers.includes("Mondial");
@@ -580,6 +580,38 @@ async function Players({ filters }: { filters: MarketplaceParams }) {
         <p style={{ textAlign: "center", opacity: 0.7 }}>
           {filtered.length} players found
         </p>
+
+        <nav
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 20,
+            margin: "30px 0",
+          }}
+        >
+          {currentPage > 1 && (
+            <Link
+              href={pageHref(currentPage - 1)}
+              style={{ color: "black", textDecoration: "none" }}
+            >
+              ◀
+            </Link>
+          )}
+
+          <span>
+            Page {currentPage} of {totalPages}
+          </span>
+
+          {currentPage < totalPages && (
+            <Link
+              href={pageHref(currentPage + 1)}
+              style={{ color: "black", textDecoration: "none" }}
+            >
+              ▶
+            </Link>
+          )}
+        </nav>
 
         <div
           style={{
