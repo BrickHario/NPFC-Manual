@@ -150,3 +150,26 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+.instructions {
+  margin: 0;
+  max-width: 200px;
+  font-size: 13px;
+  font-weight: 100;
+  line-height: 1;
+  color: var(--font_black);
+}
+
+.instructions span {
+  font-weight: 900;
+}
+
+@media (max-width: 600px) {
+  .instructions {
+    font-size: 11px;
+  }
+
+  .importButton {
+    margin-top: 0;
+  }
+}

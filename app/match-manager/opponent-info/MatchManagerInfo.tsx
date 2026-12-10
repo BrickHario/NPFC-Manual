@@ -198,9 +198,8 @@ export default function MatchManagerInfo({
 
           <div className={styles.teamDetails}>
             <div className={styles.leagueRow}>
-              <strong>Rank:</strong>
+              Rank:
               <strong>{team.strength_lvl}</strong>
-
               <Image
                 src="/star.gif"
                 alt="Star"

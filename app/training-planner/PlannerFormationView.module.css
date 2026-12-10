@@ -196,14 +196,14 @@
   align-items: center;
   min-height: clamp(45px, 10cqw, 58px);
   width: 100%;
-  padding: 3px 1px;
+  padding: 3px 0;
   box-sizing: border-box;
   border: 2px solid var(--dark, #111);
   border-radius: 10px;
   background: repeating-linear-gradient(
       to right,
       rgba(40, 90, 40, 0.58) 0 1px,
-      transparent 1px calc(100% / 14)
+      transparent 1px calc(100% / 7)
     ),
     #75a363;
 }
@@ -247,7 +247,7 @@
   background: repeating-linear-gradient(
       to right,
       rgba(60, 60, 60, 0.35) 0 1px,
-      transparent 1px calc(100% / 14)
+      transparent 1px calc(100% / 7)
     ),
     #a0a0a0;
 }

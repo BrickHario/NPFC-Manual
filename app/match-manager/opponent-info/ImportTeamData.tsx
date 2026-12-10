@@ -246,6 +246,12 @@ export function ImportTeamHeader({
           </div>
         )}
 
+        {loaded && !team && (
+          <p className={styles.instructions}>
+            Open Save Data Location and select <span>savedata*.bin</span>
+          </p>
+        )}
+
         <button
           type="button"
           disabled={busy || !loaded}
