@@ -109,8 +109,14 @@ function applyExtraValues(
   xtra_02: number,
 ): [number, number] {
   return [
-    Math.max(0, Math.min(100, current[0] + xtra_01 * 2)),
-    Math.max(0, Math.min(100, current[1] + xtra_02 * 2)),
+    Math.max(
+      0,
+      Math.min(100, current[0] + Math.max(-30, Math.min(30, xtra_01)) * 2),
+    ),
+    Math.max(
+      0,
+      Math.min(100, current[1] + Math.max(-30, Math.min(30, xtra_02)) * 2),
+    ),
   ];
 }
 
@@ -402,6 +408,8 @@ export default function PlayerTypesClient({
       block: "nearest",
       inline: "center",
     });
+
+    setScrollRequest(null);
   }, [scrollRequest]);
 
   const handleChartSelect = useCallback(
@@ -985,6 +993,7 @@ export default function PlayerTypesClient({
             matchActionLookup={matchActionLookup}
             chartMode={chartMode}
             selectedPlayerKey={activePlayerKey}
+            storageLoaded={storageLoaded}
             onSelectPlayer={(key) => {
               if (players.length === 0) return;
 
